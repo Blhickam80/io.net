@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { type App, HttpError, SettingsSchema, audit, body, can, getSettings, id, monthSpend, need, now } from '../core.ts';
+import { type App, HttpError, SettingsSchema, audit, body, can, getSettings, id, monthSpend, need, now, isTester } from '../core.ts';
 import { ARCHETYPES } from '../engines/persona.ts';
 import { reindex } from '../engines/knowledge.ts';
 import { MODEL_CHOICES } from '../engines/llm.ts';
@@ -24,9 +24,9 @@ const people = new Hono<App>()
     await audit(c, 'user_added', uid, { role: b.role }); return c.json({ id: uid, invite: await createInvite(c.env.DB, uid) });
   })
   .patch('/:id', async (c) => {
-    const uid = c.req.param('id'), b = await body(c, z.object({ name, role, teamId: z.string().nullable(), disabled: z.boolean() })); const u = await c.env.DB.prepare('SELECT role, status, password_hash FROM users WHERE id = ?').bind(uid).first<{ role: string; status: string; password_hash: string | null }>(); if (!u) throw new HttpError(404, 'Not found.');
+    const uid = c.req.param('id'), b = await body(c, z.object({ name, role, teamId: z.string().nullable(), disabled: z.boolean() })); const u = await c.env.DB.prepare('SELECT email, role, status, password_hash FROM users WHERE id = ?').bind(uid).first<{ email: string; role: string; status: string; password_hash: string | null }>(); if (!u) throw new HttpError(404, 'Not found.');
     if (uid === c.get('user').id && (b.disabled || b.role !== 'admin')) throw new HttpError(400, 'You can’t remove your own administrator access. Ask another administrator.');
-    const status = b.disabled ? 'disabled' : u.password_hash ? 'active' : 'invited';
+    const status = b.disabled ? 'disabled' : u.password_hash || isTester(u.email) ? 'active' : 'invited';
     await c.env.DB.batch([c.env.DB.prepare('UPDATE users SET name = ?, role = ?, team_id = ?, status = ? WHERE id = ?').bind(b.name, b.role, b.teamId, status, uid), ...(b.disabled ? [c.env.DB.prepare('DELETE FROM auth_sessions WHERE user_id = ?').bind(uid), c.env.DB.prepare('DELETE FROM invites WHERE user_id = ?').bind(uid)] : [])]);
     await audit(c, 'user_changed', uid, { role: b.role, status, from: { role: u.role, status: u.status } }); return c.json({ ok: true });
   })

@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { speech } from './speech.mjs';
+import { TEST } from './harness.mjs';
 const require = createRequire(import.meta.url); const { chromium, devices } = require('playwright'); const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); const SHOTS = process.env.SHOTS; if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
 export async function browserChecks({ s, check, PW }) {
@@ -48,5 +49,6 @@ export async function browserChecks({ s, check, PW }) {
       await a.goto(`${s.base}/admin/documents`); await a.locator('input[type=file]').setInputFiles({ name, mimeType, buffer }); const box = a.getByRole('textbox', { name: 'Text' }); await box.waitFor(); assert.match(await box.inputValue(), want, name); await a.getByRole('button', { name: 'Save draft' }).click(); await a.getByRole('button', { name: 'Approve the saved version' }).click(); await a.locator('.rows li', { hasText: name.split('.')[0] }).getByText('Approved').waitFor();
     }
   });
+  await check('browser: a tester opens the link on a phone, types a name and is in', async () => { const c = await open({ ...devices['iPhone 14'] }); await c.goto(`${s.base}/try/${TEST}`); await c.getByLabel('Your name').fill('Tess Tester'); await look(c, 'try'); await c.getByRole('button', { name: 'Start testing' }).click(); await c.getByText('Welcome, Tess').waitFor(); await c.goto(`${s.base}/try/${TEST}`); await c.getByText('Welcome, Tess').waitFor(); });
   await check('browser: no script errors or blocked resources anywhere', async () => assert.deepEqual([...new Set(problems)], [])); await b.close();
 }

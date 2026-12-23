@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
-export const SETUP = 'local-setup-code-123';
+export const SETUP = 'local-setup-code-123'; export const TEST = 'test-link-code-000';
 export const HOMEOWNER = 'Well, I hear you. But that is still a lot of money for a roof.';
 const listen = (h) => new Promise((r) => { const s = http.createServer(h).listen(0, '127.0.0.1', () => r({ port: s.address().port, close: () => s.close() })); });
 const readBody = async (q) => { const c = []; for await (const x of q) c.push(x); return Buffer.concat(c); };
@@ -42,7 +42,7 @@ export async function start({ keep = false } = {}) {
   if (key) deepgram = await listen(async (q, s) => { try { const r = await fetch(`https://api.deepgram.com${q.url}`, { method: q.method, headers: { authorization: `Token ${key}`, 'content-type': q.headers['content-type'] }, body: await readBody(q) }); s.writeHead(r.status, { 'content-type': r.headers.get('content-type') ?? '' }).end(Buffer.from(await r.arrayBuffer())); } catch (e) { s.writeHead(502).end(String(e)); } });
   const dir = mkdtempSync(join(tmpdir(), 'tillotson-e2e-')), bin = join(ROOT, 'node_modules/.bin/wrangler'), env = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' };
   execFileSync(bin, ['d1', 'migrations', 'apply', 'DB', '--local', '--persist-to', dir], { cwd: ROOT, env, stdio: 'pipe' }); const port = 20_000 + Math.floor(Math.random() * 20_000);
-  const vars = { ANTHROPIC_API_KEY: 'stand-in', ANTHROPIC_BASE_URL: `http://127.0.0.1:${anthropic.port}`, SETUP_TOKEN: SETUP, ...(deepgram ? { DEEPGRAM_API_KEY: 'relayed', DEEPGRAM_BASE_URL: `http://127.0.0.1:${deepgram.port}` } : {}) };
+  const vars = { ANTHROPIC_API_KEY: 'stand-in', ANTHROPIC_BASE_URL: `http://127.0.0.1:${anthropic.port}`, SETUP_TOKEN: SETUP, TEST_CODE: TEST, ...(deepgram ? { DEEPGRAM_API_KEY: 'relayed', DEEPGRAM_BASE_URL: `http://127.0.0.1:${deepgram.port}` } : {}) };
   const child = spawn(bin, ['dev', '--local', '--port', String(port), '--inspector-port', '0', '--persist-to', dir, ...Object.entries(vars).flatMap(([k, v]) => ['--var', `${k}:${v}`])], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true }); let log = ''; child.stdout.on('data', (d) => { log += d; }); child.stderr.on('data', (d) => { log += d; });
   const base = `http://127.0.0.1:${port}`; const stop = () => { try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ } anthropic.close(); deepgram?.close(); if (!keep) rmSync(dir, { recursive: true, force: true }); };
   for (let i = 0; ; i++) { if (await fetch(`${base}/api/health`).then((r) => r.ok, () => false)) break; if (i > 120 || child.exitCode !== null) { stop(); throw new Error(`The worker did not start.\n${log}`); } await new Promise((r) => setTimeout(r, 250)); }

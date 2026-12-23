@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { CATEGORIES, type Role } from '../shared/domain.ts';
 import { MODEL_CHOICES, type Effort, type Usage } from './engines/llm.ts';
 
-export interface Env { DB: D1Database; ASSETS: Fetcher; ANTHROPIC_API_KEY?: string; ANTHROPIC_BASE_URL?: string; DEEPGRAM_API_KEY?: string; DEEPGRAM_BASE_URL?: string; SETUP_TOKEN?: string }
+export interface Env { DB: D1Database; ASSETS: Fetcher; ANTHROPIC_API_KEY?: string; ANTHROPIC_BASE_URL?: string; DEEPGRAM_API_KEY?: string; DEEPGRAM_BASE_URL?: string; SETUP_TOKEN?: string; TEST_CODE?: string }
 export interface User { id: string; email: string; name: string; role: Role; team_id: string | null; status: string }
 export type App = { Bindings: Env; Variables: { user: User; sessionHash: string } };
 export type Ctx = Context<App>;
@@ -33,6 +33,10 @@ export async function checkPassword(pw: string, stored: string | null) {
   const [, iter, salt, want] = (stored ?? `pbkdf2$${ITER}$${'00'.repeat(16)}$${'00'.repeat(32)}`).split('$'); // Same work for unknown accounts.
   return sameBytes(await derive(pw, unhex(salt), Number(iter)), unhex(want)) && !!stored;
 }
+
+/** People who came in through the test link. They have no password, and lose access when TEST_CODE is removed. */
+export const TESTER_DOMAIN = '@tester.invalid';
+export const isTester = (email: string) => email.endsWith(TESTER_DOMAIN);
 
 // ---- permissions ----
 export const can = {

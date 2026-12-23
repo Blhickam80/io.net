@@ -3,7 +3,7 @@ import { Link, Redirect, Route, Switch, useLocation } from 'wouter';
 import { ROLE_LABEL, type Role } from '../shared/domain.ts';
 import { ApiError, api } from './api.ts';
 import { Err, Icon, Loading } from './ui.tsx';
-import { AccountDialog, Invite, Setup, SignIn } from './pages/auth.tsx';
+import { AccountDialog, Invite, Setup, SignIn, TestLink } from './pages/auth.tsx';
 import { Home } from './pages/home.tsx';
 import { Practice } from './pages/practice.tsx';
 import { Room } from './pages/room.tsx';
@@ -13,7 +13,7 @@ import { Academy, Course } from './pages/academy.tsx';
 import { Ask } from './pages/ask.tsx';
 const Team = lazy(() => import('./pages/team.tsx').then((m) => ({ default: m.Team }))), Member = lazy(() => import('./pages/team.tsx').then((m) => ({ default: m.Member }))), Overview = lazy(() => import('./pages/team.tsx').then((m) => ({ default: m.Overview }))), Admin = lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.Admin })));
 
-export interface Me { id: string; name: string; email: string; role: Role; teamId: string | null; team: string | null; ai: boolean; voice: boolean }
+export interface Me { id: string; name: string; email: string; role: Role; teamId: string | null; team: string | null; tester: boolean; ai: boolean; voice: boolean }
 const MeCtx = createContext<Me>(null as never); export const useMe = () => useContext(MeCtx);
 export const Wordmark = ({ light }: { light?: boolean }) => <span className={`mark ${light ? 'light' : ''}`}><svg viewBox="0 0 26 14" width="26" height="14" aria-hidden="true"><path d="M2 12.5 13 3l11 9.5" fill="none" stroke="currentColor" strokeWidth="3.4" /></svg><b>Tillotson</b></span>;
 
@@ -25,6 +25,7 @@ export function App() {
   useEffect(() => { void boot(); const out = () => setPhase((p) => (p === 'in' ? 'out' : p)); window.addEventListener('signed-out', out); return () => window.removeEventListener('signed-out', out); }, [boot]);
   if (loc.startsWith('/invite/')) return <Invite token={loc.slice(8)} done={boot} />;
   if (phase === 'load') return <main className="page"><Loading /></main>;
+  if (loc.startsWith('/try/')) return phase === 'in' ? <Redirect to="/" replace /> : <TestLink code={loc.slice(5)} done={boot} />;
   if (phase === 'error') return <main className="page"><Err retry={boot}>{err}</Err></main>;
   if (phase === 'setup') return <Setup done={boot} />; if (phase === 'out' || !me) return <SignIn done={boot} />;
   return <MeCtx.Provider value={me}><Boundary key={loc.split('/')[1]}><Switch><Route path="/practice/:id">{(p) => <Room id={p.id} />}</Route><Route><Shell /></Route></Switch></Boundary></MeCtx.Provider>;

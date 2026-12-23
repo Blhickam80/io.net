@@ -31,6 +31,10 @@ Open the address it prints, enter the setup code, and create the first administr
 
 This deploys a new app beside the existing site. It does not change or replace that site.
 
+## Test link
+
+While the `TEST_CODE` secret is set, anyone who opens `/try/<that code>` can type a name and practice without a password. Up to 15 people, reps only. Remove the secret to close testing: the link stops working and testers are signed out. Their results stay. Treat the link like a password and never put it in this repository.
+
 ## Before reps use it
 
 ```bash

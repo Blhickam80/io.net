@@ -55,8 +55,9 @@ const START: Record<Difficulty, { trust: number; value: number; patience: number
 };
 const GAIN: Record<Difficulty, number> = { beginner: 1.35, intermediate: 1, advanced: 0.7 };
 const LOSS: Record<Difficulty, number> = { beginner: 0.6, intermediate: 1, advanced: 1.35 };
+/** What it takes to earn a yes. People do sign with one small worry left, at any level. */
 export const BAR: Record<Difficulty, { trust: number; value: number; openObjections: number }> = {
-  beginner: { trust: 58, value: 50, openObjections: 1 }, intermediate: { trust: 64, value: 60, openObjections: 0 }, advanced: { trust: 72, value: 68, openObjections: 0 },
+  beginner: { trust: 58, value: 50, openObjections: 1 }, intermediate: { trust: 64, value: 60, openObjections: 1 }, advanced: { trust: 72, value: 68, openObjections: 1 },
 };
 /** Longest a rep can talk before this homeowner cuts in, in seconds. */
 export const MONOLOGUE_LIMIT: Record<Difficulty, number> = { beginner: 90, intermediate: 50, advanced: 32 };

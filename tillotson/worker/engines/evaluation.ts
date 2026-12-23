@@ -64,10 +64,10 @@ Seal the Deal steps for money objections, in order: ${SEAL_STEPS.map((s, i) => `
 ${criteria.map((c) => `- ${c.id} [${c.label}]: ${c.good}`).join('\n')}`;
 }
 
-export function evaluatorInput(o: { title: string; difficulty: string; persona: Persona; state: SimState; turns: EvalTurn[]; followupNote: string | null; reference: string; instructions?: string }): string {
+export function evaluatorInput(o: { title: string; difficulty: string; persona: Persona; state: SimState; turns: EvalTurn[]; followupNote: string | null; reference: string; instructions?: string; ezPayTerms: boolean }): string {
   return `Exercise: ${o.title} (${o.difficulty} homeowner)
 ${o.instructions ? `The rep was asked to: ${o.instructions}\n` : ''}Outcome: ${o.state.outcome ?? 'ended by the rep with no decision'}
-
+${o.ezPayTerms ? '' : 'No approved EZ Pay terms were available, so the rep had no monthly figure to give. Offering EZ Pay and promising the exact payment and terms before signing is the complete, correct answer. Never mark the rep down for not giving a figure, total financing cost or rate, and do not suggest they should have.\n'}
 Homeowner’s private notes (the rep could not see these):
 - ${o.persona.archetypeLabel}. ${o.persona.decisionStyle}
 - Decides: ${o.persona.decisionMakers}

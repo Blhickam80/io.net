@@ -56,7 +56,8 @@ describe('homeowner speech', () => {
     const src = Uint8Array.from({ length: 50_001 }, (_, i) => i % 251); const st = new ReadableStream<Uint8Array>({ start(c) { for (let i = 0; i < src.length; i += 777) c.enqueue(src.slice(i, i + 777)); c.close(); } });
     const got: number[] = [], sizes: number[] = []; for await (const x of pieces(st)) { sizes.push(x.length); got.push(...x); } expect(sizes.every((n) => n % 2 === 0)).toBe(true); expect(sizes[0]).toBeLessThan(6000); expect(got).toEqual([...src.slice(0, 50_000)]);
   });
-  it('builds different rules for each difficulty', () => { const p = buildPersona(5, 'beginner'); expect(new Set(LEVELS.map((d) => systemPrompt(p, d, { mode: 'objection', setup: 's', behaviorNotes: '' }))).size).toBe(3); });
+  it('does not press for a monthly figure the rep has no way to give', () => { const p = buildPersona(5, 'beginner'), o = { mode: 'objection', setup: 's', behaviorNotes: '' }; expect(systemPrompt(p, 'beginner', { ...o, ezPayTerms: false })).toContain('cannot give you the exact figure'); expect(systemPrompt(p, 'beginner', { ...o, ezPayTerms: true })).not.toContain('cannot give you the exact figure'); });
+  it('builds different rules for each difficulty', () => { const p = buildPersona(5, 'beginner'); expect(new Set(LEVELS.map((d) => systemPrompt(p, d, { mode: 'objection', setup: 's', behaviorNotes: '', ezPayTerms: true }))).size).toBe(3); });
   it('keeps user and assistant turns alternating', () => { const m = toMessages([{ speaker: 'homeowner', text: 'a' }, { speaker: 'rep', text: 'b' }, { speaker: 'event', text: 'c' }, { speaker: 'rep', text: 'd' }, { speaker: 'homeowner', text: 'e' }]); expect(m.map((x) => x.role)).toEqual(['user', 'assistant', 'user', 'assistant']); expect(m[2].content).toBe('b\n[c]\nd'); });
 });
 

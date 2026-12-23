@@ -28,6 +28,7 @@ async function ownSim(c: Ctx): Promise<SimRow> {
 const turnsOf = async (db: D1Database, simId: string) => (await db.prepare('SELECT seq, speaker, text, cut_off, analysis FROM turns WHERE sim_id = ? ORDER BY seq').bind(simId).all<TurnRow>()).results;
 const timeLimit = (s: SimRow, p: StoredPersona) => (p.exerciseId && (s.mode === 'drill' || s.mode === 'delivery') ? EXERCISE[p.exerciseId].minutes * 60 : null);
 
+const hasTerms = (s: Settings) => !!s.ezPay.months && s.ezPay.aprPercent !== null;
 export function monthly(price: number, ez: Settings['ezPay']): number | null {
   if (!ez.months || ez.aprPercent === null) return null; const r = ez.aprPercent / 1200;
   return Math.round(r === 0 ? price / ez.months : (price * r) / (1 - (1 + r) ** -ez.months));
@@ -36,9 +37,11 @@ function packages(p: Persona, s: Settings): PackageOption[] {
   const mk = (tier: PackageOption['tier'], contents: string, price: number) => ({ tier, contents, price, monthly: monthly(price, s.ezPay) });
   return [mk('Best', 'Timberline UHDZ, full GAF system, premium add-on', p.prices.best), mk('Better', 'Timberline UHDZ, full GAF system', p.prices.better), mk('Good', 'Timberline HDZ, full GAF system', p.prices.good)];
 }
+/** Exercises set after the inspection, when the rep already has notes and photos in hand. */
+const seenRoof = (mode: Mode, exerciseId?: string) => mode === 'objection' || (mode === 'drill' && !['three_questions', 'dig_deeper', 'decision_makers'].includes(exerciseId ?? ''));
 async function view(c: Ctx, s: SimRow, settings: Settings): Promise<SimView> {
   const p = JSON.parse(s.persona) as StoredPersona, st = JSON.parse(s.state) as SimState; const ex = p.exerciseId ? EXERCISE[p.exerciseId] : null;
-  const afterVisit = s.mode === 'objection' || (s.mode === 'drill' && !['three_questions', 'dig_deeper', 'decision_makers'].includes(ex?.id ?? ''));
+  const afterVisit = seenRoof(s.mode, ex?.id);
   // The hidden profile, trust and buying state never leave the server while a session is running.
   return {
     id: s.id, mode: s.mode, title: s.scenario_title, difficulty: s.difficulty, status: s.status, outcome: s.outcome, startedAt: s.started_at, gender: p.gender, assignmentId: s.assignment_id,
@@ -136,13 +139,13 @@ export const practice = new Hono<App>()
 
   .post('/:id/action', async (c) => {
     const s = await ownSim(c); const b = await body(c, z.object({ action: z.enum(['inspect', 'halftime', 'show_photo']), photoId: z.string().optional() }));
-    if (s.mode !== 'appointment') throw new HttpError(400, 'That is only available in a full appointment.');
+    const after = seenRoof(s.mode, (JSON.parse(s.persona) as StoredPersona).exerciseId); if (s.mode !== 'appointment' && !(after && b.action === 'show_photo')) throw new HttpError(400, 'That is only available in a full appointment.');
     await lock(c.env.DB, s.id, 'active', 15_000);
     try {
       const f = await ownSim(c), p = JSON.parse(f.persona) as StoredPersona, st = JSON.parse(f.state) as SimState; let text: string;
       if (b.action === 'inspect') { if (st.inspected) throw new HttpError(400, 'You’ve already done the inspection.'); st.inspected = true; st.stage = 'inspection'; text = 'The rep spends about twenty minutes on the roof and in the attic, then comes back inside.'; }
       else if (b.action === 'halftime') { if (!st.inspected) throw new HttpError(400, 'Inspect the roof before you build options.'); if (st.halftime) throw new HttpError(400, 'You’ve already stepped out.'); st.halftime = true; st.stage = 'halftime'; text = 'The rep steps out to their truck for a few minutes to put options together, then comes back in with an iPad and some samples.'; }
-      else { const ph = p.fieldNotes.photos.find((x) => x.id === b.photoId); if (!st.inspected || !ph) throw new HttpError(400, 'That photo is not available.'); st.photosShown.push(ph.id); text = `The rep turns the iPad toward you and shows a photo of your roof: ${ph.title}. ${ph.note}`; }
+      else { const ph = p.fieldNotes.photos.find((x) => x.id === b.photoId); if (!(st.inspected || after) || !ph) throw new HttpError(400, 'That photo is not available.'); st.photosShown.push(ph.id); text = `The rep turns the iPad toward you and shows a photo of your roof: ${ph.title}. ${ph.note}`; }
       if (!st.stages.includes(st.stage)) st.stages.push(st.stage);
       const seq = ((await c.env.DB.prepare('SELECT MAX(seq) AS n FROM turns WHERE sim_id = ?').bind(s.id).first<{ n: number | null }>())!.n ?? 0) + 1;
       await c.env.DB.batch([c.env.DB.prepare("INSERT INTO turns (sim_id, seq, speaker, text, input, created_at) VALUES (?,?,'event',?,'action',?)").bind(s.id, seq, text, now()), c.env.DB.prepare('UPDATE sims SET state = ? WHERE id = ?').bind(JSON.stringify(st), s.id)]);
@@ -170,7 +173,7 @@ export const practice = new Hono<App>()
         if (!llm) { await db.batch([...writes, insert({ ...rep, input: b.input, cut: rep.cut_off })]); send('done', { repSeq, seq: null }); return; }
 
         const voice = b.wantAudio && settings.voice === 'deepgram' ? createVoice(c.env) : null, voiceId = voiceFor(p.gender, p.voice);
-        const system = systemPrompt(p, sim.difficulty, { mode: sim.mode, setup: p.setup, behaviorNotes });
+        const system = systemPrompt(p, sim.difficulty, { mode: sim.mode, setup: p.setup, behaviorNotes, ezPayTerms: hasTerms(settings) });
         const messages: ChatMessage[] = [...toMessages([...turns, rep]), { role: 'system', content: liveDirective(st, sim.difficulty, !!b.cutOff) }];
         let buf = ''; const spoken: string[] = []; const audio: Promise<unknown>[] = []; let voiceDown = false;
         const say = (raw: string) => {
@@ -217,7 +220,7 @@ export const practice = new Hono<App>()
         if (repTurns < MIN_REP_TURNS[sim.mode]) { await db.prepare("UPDATE sims SET status = 'too_short' WHERE id = ?").bind(sim.id).run(); send('too_short', { need: MIN_REP_TURNS[sim.mode], had: repTurns }); return; }
         const ex = p.exerciseId ? EXERCISE[p.exerciseId] : null; const criteria: Criterion[] = ex ? exerciseCriteria(ex.focus) : criteriaFor(sim.mode, p.moneyIssue);
         const passages = await search(db, `${sim.scenario_title} ${criteria.map((x) => x.label).join(' ')}`, ['training', 'product', 'policy'], 7); const rubric = await approvedText(db, 'rubric', 5000);
-        const input = evaluatorInput({ title: sim.scenario_title, difficulty: sim.difficulty, persona: p, state: st, turns, followupNote: sim.followup_note, reference: [rubric, forPrompt(passages)].filter(Boolean).join('\n\n'), instructions: ex?.instructions });
+        const input = evaluatorInput({ title: sim.scenario_title, difficulty: sim.difficulty, persona: p, state: st, turns, followupNote: sim.followup_note, reference: [rubric, forPrompt(passages)].filter(Boolean).join('\n\n'), instructions: ex?.instructions, ezPayTerms: hasTerms(settings) });
         const { evaluation, usage } = await evaluate(llm, { model: settings.models.evaluator, effort: effortOf(settings.models.evaluatorEffort), criteria, mode: sim.mode, input }); await recordUsage(db, { userId: u.id, simId: sim.id, engine: 'evaluator', ...usage });
         const curve: ReportDetail['curve'] = rows.flatMap((t) => { if (!t.analysis) return []; const a = JSON.parse(t.analysis) as { trust: number; signals: (keyof typeof SIGNALS)[] }; const top = [...a.signals].sort((x, y) => Math.abs(SIGNALS[y].trust) - Math.abs(SIGNALS[x].trust))[0]; return [{ turn: t.seq, trust: a.trust, label: top ? `You ${SIGNALS[top].say.replace('the homeowner', 'them').replace('this homeowner', 'them')}` : '' }]; });
         const { detail, overall } = buildReport({ criteria, evaluation, turns, state: st, weights: settings.weights, mode: sim.mode, followupNote: sim.followup_note, title: sim.scenario_title, seconds: sim.seconds ?? 0, curve, persona: p, model: settings.models.evaluator });

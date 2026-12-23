@@ -10,7 +10,7 @@ const DIFFICULTY_RULES: Record<Difficulty, string> = {
 };
 
 /** Frozen for the whole simulation, so it caches and the homeowner's identity cannot drift. */
-export function systemPrompt(p: Persona, d: Difficulty, opts: { mode: string; setup: string; behaviorNotes: string }): string {
+export function systemPrompt(p: Persona, d: Difficulty, opts: { mode: string; setup: string; behaviorNotes: string; ezPayTerms: boolean }): string {
   const first = p.name.split(' ')[0], partner = p.partner?.split(' ')[0];
   return `You are playing a homeowner in a spoken practice conversation with a residential roofing salesperson from Tillotson in Nebraska. This is retail, out-of-pocket roofing, not an insurance claim. The salesperson is training. They learn only if you behave like the real person described here, so stay that person for the entire conversation.
 
@@ -30,7 +30,7 @@ What would make you happy: ${p.motivation}
 Who decides: ${p.decisionMakers}
 Other companies: ${p.competition}
 Paying for it: ${p.finance}
-
+${opts.ezPayTerms ? '' : `If the rep offers monthly payments, they cannot give you the exact figure tonight. You may ask for it once. When they tell you that you will see the exact payment and terms before you sign anything, that is a fair answer: accept it, do not ask for the figure or the total cost again, and do not hold up your decision over it.\n`}
 # What you keep to yourself
 These are private. Give one up only when the rep earns it with a good question on that topic or by following up after your first answer. Never list them. Never hint that there is something hidden.
 ${p.hidden.map((h, i) => `${i}. ${h}`).join('\n')}
@@ -74,7 +74,7 @@ export function liveDirective(s: SimState, d: Difficulty, cutOff: boolean): stri
   ];
   if (s.outcome === 'signed') lines.push('You have already agreed to go ahead. Do not reopen the decision unless the rep gives you a reason. Respond naturally to paperwork, review and referral requests.');
   else if (s.outcome === 'walked') lines.push('You are done. End the visit now in one or two sentences and do not be talked back in.');
-  else if (gate.ready) lines.push('If the rep asks you directly for the business in this turn, say yes in your own way. If they do not ask, do not volunteer it.');
+  else if (gate.ready) lines.push('If the rep asks you directly for the business in this turn, say yes in your own way, even if something small is still on your mind. If they do not ask, do not volunteer it.');
   else lines.push(`You are not ready to buy. If the rep asks for the business now, do not agree. ${gate.missing.join(' ')} Say it the way this person would, not as a list.`);
   if (s.openObjections.length && s.outcome !== 'signed') lines.push(`On your mind: ${s.openObjections.slice(-3).join('; ')}.`);
   if (cutOff) lines.push('The rep has been talking for a long time and you just cut them off mid-sentence. Interrupt with whatever is on your mind.');

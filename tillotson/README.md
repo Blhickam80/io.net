@@ -15,10 +15,11 @@ A private training app for retail roofing reps: spoken role-play with an AI home
 
 ## Deploy
 
+The app is live on Cloudflare and its database already exists. To publish a change, run `npm ci`, `npx wrangler login`, `npm run db:remote` and `npm run deploy`. The steps below are the full first-time setup. On a different Cloudflare account, first run `npx wrangler d1 create tillotson-elevated` and put the new id in `wrangler.jsonc`.
+
 ```bash
 npm ci
 npx wrangler login
-npx wrangler d1 create tillotson-elevated     # copy the id into wrangler.jsonc
 npx wrangler secret put ANTHROPIC_API_KEY
 npx wrangler secret put DEEPGRAM_API_KEY
 npx wrangler secret put SETUP_TOKEN           # any long random text, used once

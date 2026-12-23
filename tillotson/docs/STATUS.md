@@ -8,7 +8,7 @@ No Claude key was available while this was built. Automated tests used a scripte
 
 | Phase | Built and tested | Not done or not verified |
 |---|---|---|
-| 1. Foundation | Audit, accounts, roles, database, content import | Not deployed |
+| 1. Foundation | Audit, accounts, roles, database, content import | Live on Cloudflare since December 2026 |
 | 2. Homeowner | 10 personas, 3 levels, 3 full appointments, 12 objections, memory, voice in and out, interruptions, pause, resume later | Realism with the real AI. Echo and noise on real phones and in trucks |
 | 3. Scoring | Seven weighted categories, quote checks, report, rewrites | Agreement with human coaches |
 | 4. Assignments | 22 exercises, automatic pick, tries, time, best score, manager assignments | |

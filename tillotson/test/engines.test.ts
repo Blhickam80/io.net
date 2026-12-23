@@ -5,6 +5,7 @@ import { EXERCISES, EXERCISE } from '../worker/content/exercises.ts';
 import { SCENARIOS } from '../worker/content/scenarios.ts';
 import { ARCHETYPES, buildPersona } from '../worker/engines/persona.ts';
 import { applyRead, initialState, readyToBuy, type DirectorRead, type Signal, type SimState } from '../worker/engines/state.ts';
+import { pieces } from '../worker/engines/voice.ts';
 import { cleanSpeech, liveDirective, systemPrompt, takeSentences } from '../worker/engines/homeowner.ts';
 import { buildReport, evaluatorSystem, score, verifyQuote, type Evaluation, type EvalTurn } from '../worker/engines/evaluation.ts';
 import { pickExercise } from '../worker/engines/coaching.ts';
@@ -45,6 +46,16 @@ describe('homeowner speech', () => {
   it('splits sentences without breaking on titles or losing words', () => { const t = 'Well, hi. Mr. Dean from next door said you were good. How much is it going to be? I’m'; const a = takeSentences(t); expect([...a.sentences, a.rest.trim()].join(' ')).toBe(t); expect(a.sentences.some((s) => s.endsWith('Mr.'))).toBe(false); });
   it('gives the same sentences however the text is chunked', () => { const t = 'I don’t know about that. We had a guy out last week. He said it was fine. So why are you telling me different? '; const whole = takeSentences(t, true).sentences; let buf = '', out: string[] = []; for (const ch of t) { const r = takeSentences(buf + ch); buf = r.rest; out = out.concat(r.sentences); } expect(out).toEqual(whole); });
   it('drops stage directions and anything out of character', () => { expect(cleanSpeech('*sighs* Homeowner: Fine. [crosses arms]')).not.toMatch(/sigh|cross/); expect(cleanSpeech('As an AI, I cannot say.')).toBe(''); });
+  it('never reads a name label aloud, and leaves ordinary colons alone', () => {
+    expect(cleanSpeech('Ron: Cheapest isn’t always best, Heather.', ['Heather Becker', 'Ron'])).toBe('Cheapest isn’t always best, Heather.');
+    expect(cleanSpeech('I don’t know. Heather Becker: Well, maybe.', ['Heather Becker', 'Ron'])).toBe('I don’t know. Well, maybe.');
+    expect(cleanSpeech('Here’s my question for Ron and me: why now?', ['Heather Becker', 'Ron'])).toBe('Here’s my question for Ron and me: why now?');
+    for (let i = 0; i < 40; i++) expect(buildPersona(i, 'advanced').speech).not.toMatch(/colon/);
+  });
+  it('passes speech on in whole samples, without losing any', async () => {
+    const src = Uint8Array.from({ length: 50_001 }, (_, i) => i % 251); const st = new ReadableStream<Uint8Array>({ start(c) { for (let i = 0; i < src.length; i += 777) c.enqueue(src.slice(i, i + 777)); c.close(); } });
+    const got: number[] = [], sizes: number[] = []; for await (const x of pieces(st)) { sizes.push(x.length); got.push(...x); } expect(sizes.every((n) => n % 2 === 0)).toBe(true); expect(sizes[0]).toBeLessThan(6000); expect(got).toEqual([...src.slice(0, 50_000)]);
+  });
   it('builds different rules for each difficulty', () => { const p = buildPersona(5, 'beginner'); expect(new Set(LEVELS.map((d) => systemPrompt(p, d, { mode: 'objection', setup: 's', behaviorNotes: '' }))).size).toBe(3); });
   it('keeps user and assistant turns alternating', () => { const m = toMessages([{ speaker: 'homeowner', text: 'a' }, { speaker: 'rep', text: 'b' }, { speaker: 'event', text: 'c' }, { speaker: 'rep', text: 'd' }, { speaker: 'homeowner', text: 'e' }]); expect(m.map((x) => x.role)).toEqual(['user', 'assistant', 'user', 'assistant']); expect(m[2].content).toBe('b\n[c]\nd'); });
 });

@@ -52,7 +52,7 @@ function Live({ first }: { first: SimView }) {
       await stream(`/practice/${v.id}/turn`, { text, input, wantAudio: speakIt && !browserVoice, cutOff: cutOff || undefined, heardSentences: heard }, (e, d) => {
         if (!alive.current) return; const live = mine === turn.current;
         if (e === 'text') { parts[d.i] = d.text; const said = parts.join(' '); setTurns((t) => [...t.filter((x) => x.seq !== key + 0.5), { seq: key + 0.5, speaker: 'homeowner', text: said, cutOff: false }]); if (live) { if (speakIt) sp.line(d.i, d.text); if (st.current !== 'paused') setStatus(speakIt ? 'speaking' : 'thinking'); if (mic.current) mic.current.guard = speakIt; } }
-        else if (e === 'audio' && live) void sp.audio(d.i, d.data); else if (e === 'done') { saved = true; pend.current--; if (live) { sp.finish(); if (speakIt) void playing.then(() => mine === turn.current && idle()); else idle(); } }
+        else if (e === 'audio' && live) { if (d.end) sp.end(d.i); else sp.audio(d.i, d.data); } else if (e === 'done') { saved = true; pend.current--; if (live) { sp.finish(); if (speakIt) void playing.then(() => mine === turn.current && idle()); else idle(); } }
         else if (e === 'outcome') setOutcome(d.outcome); else if (e === 'notice') setNote(d.message);
       });
       if (mine === turn.current) sp.release();
@@ -60,12 +60,14 @@ function Live({ first }: { first: SimView }) {
       if (!alive.current) return; if (!saved) { pend.current--; setTurns((t) => t.filter((x) => x.seq !== key && x.seq !== key + 0.5)); setDraft((d) => d || text); } sp.release(); sp.finish(); setErr((e as Error).message); idle();
     }
   }
+  const hear = (wav: Blob) => api<{ text: string }>(`/practice/${v.id}/speech`, { raw: wav, type: 'audio/wav' }); const early = useRef<Promise<{ text: string } | null> | null>(null);
   async function openMic() {
     setMicErr(null); const m = new Mic({ onLevel: level_('--mic'), onLost: () => { setMicOn(false); setMicErr('The microphone disconnected. Reconnect it, or type instead.'); },
-      onStart: () => { m.guard = false; const sp = speaker.current!; if (sp.playing) { cut.current = sp.heard; sp.stop(); turn.current++; } setStatus('hearing'); },
+      onLull: (wav) => { early.current = hear(wav).catch(() => null); }, onResume: () => { early.current = null; },
+      onStart: () => { early.current = null; m.guard = false; const sp = speaker.current!; if (sp.playing) { cut.current = sp.heard; sp.stop(); turn.current++; } setStatus('hearing'); },
       onUtterance: async (wav, cutOff) => {
-        setStatus('reading'); m.guard = false; pend.current++;
-        try { const r = await api<{ text: string }>(`/practice/${v.id}/speech`, { raw: wav, type: 'audio/wav' }); pend.current--; if (!alive.current || st.current === 'paused') return; if (r.text) void send(r.text, 'voice', cutOff); else { cut.current = undefined; setNote('Didn’t catch that. Say it again, a little closer to the mic.'); idle(); } }
+        setStatus('reading'); m.guard = false; pend.current++; const got = early.current; early.current = null;
+        try { const r = (await got) ?? (await hear(wav)); pend.current--; if (!alive.current || st.current === 'paused') return; if (r.text) void send(r.text, 'voice', cutOff); else { cut.current = undefined; setNote('Didn’t catch that. Say it again, a little closer to the mic.'); idle(); } }
         catch (e) { pend.current--; if (alive.current) { setErr((e as Error).message); idle(); } }
       } });
     m.limitMs = v.monologueLimit * 1000; m.handsFree = handsFree;
@@ -74,7 +76,7 @@ function Live({ first }: { first: SimView }) {
   const closeMic = () => { mic.current?.close(); mic.current = null; setMicOn(false); level_('--mic')(0); if (st.current === 'hearing') idle(); };
   async function begin(withMic: boolean) {
     setErr(null); try { await audioContext(); await api(`/practice/${v.id}/begin`, { json: {} }); } catch (e) { return setErr((e as Error).message); } t0.current = first.turns.some((t) => t.speaker === 'rep') ? first.startedAt : Date.now(); setStarted(true); if (withMic) await openMic();
-    const open = first.turns.at(-1); if (open?.speaker === 'homeowner' && first.turns.length === 1 && soundRef.current) { const sp = speaker.current!, mine = ++turn.current; setStatus('speaking'); if (mic.current) mic.current.guard = true; const p = sp.start(v.voice === 'browser'); sp.line(0, open.text); if (v.voice === 'deepgram') apiAudio(`/practice/${v.id}/turns/${open.seq}/audio`).then((b) => sp.audio(0, b), () => sp.release()); sp.finish(); await p; if (mine === turn.current) idle(); }
+    const open = first.turns.at(-1); if (open?.speaker === 'homeowner' && first.turns.length === 1 && soundRef.current) { const sp = speaker.current!, mine = ++turn.current; setStatus('speaking'); if (mic.current) mic.current.guard = true; const p = sp.start(v.voice === 'browser'); sp.line(0, open.text); if (v.voice === 'deepgram') apiAudio(`/practice/${v.id}/turns/${open.seq}/audio`).then(async (b) => { const r = b.getReader(); for (;;) { const x = await r.read(); if (mine !== turn.current) return void r.cancel(); if (x.value) sp.audio(0, x.value); if (x.done) return sp.end(0); } }).catch(() => sp.end(0)); sp.finish(); await p; if (mine === turn.current) idle(); }
   }
   const pauseAt = useRef(0);
   function pause() { if (status === 'paused') { paused.current += Date.now() - pauseAt.current; mic.current?.pause(false); st.current = 'listening'; setStatus('listening'); } else { pauseAt.current = Date.now(); speaker.current?.stop(); turn.current++; mic.current?.pause(true); setStatus('paused'); } }

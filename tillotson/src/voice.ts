@@ -27,11 +27,13 @@ export class Detector {
 }
 
 export type MicError = 'denied' | 'missing' | 'failed';
-export interface MicEvents { onStart(): void; onUtterance(wav: Blob, cutOff: boolean): void; onLevel(level: number): void; onLost(): void }
+export interface MicEvents { onStart(): void; onUtterance(wav: Blob, cutOff: boolean): void; onLevel(level: number): void; onLost(): void;
+  /** A short pause, which may be the end. Lets the words be recognized while waiting to be sure. */
+  onLull(wav: Blob): void; onResume(): void }
 /** Hands-free by default. In hold mode only what is said between `hold(true)` and `hold(false)` counts. */
 export class Mic {
   private stream: MediaStream | null = null; private node: AudioWorkletNode | null = null; private src: MediaStreamAudioSourceNode | null = null;
-  private det = new Detector(); private pre: Float32Array[] = []; private rec: Float32Array[] | null = null; private held = false;
+  private det = new Detector(); private pre: Float32Array[] = []; private rec: Float32Array[] | null = null; private held = false; private lulled = false;
   paused = true; guard = false; handsFree = true; limitMs = 90_000;
   constructor(private ev: MicEvents) {}
   async open() {
@@ -48,41 +50,68 @@ export class Mic {
     this.ev.onLevel(Math.min(1, rms * 9));
     if (this.rec) { this.rec.push(f); if (this.rec.length * ms >= this.limitMs) { this.finish(rate, true); return; } } else { this.pre.push(f); while (this.pre.length * ms > 400) this.pre.shift(); }
     if (!this.handsFree) return; const e = this.det.push(rms, ms, this.guard); if (e === 'start') this.begin(); else if (e === 'stop') this.finish(rate, false);
+    // Long stretches are left alone, so nothing big is sent twice.
+    else if (this.rec && this.det.quiet >= 400 && !this.lulled) { this.lulled = true; if (this.rec.length * ms < 30_000) this.ev.onLull(toWav(this.rec, rate)); } else if (this.rec && this.lulled && this.det.quiet === 0) { this.lulled = false; this.ev.onResume(); }
   }
-  private begin() { this.rec = [...this.pre]; this.pre = []; this.ev.onStart(); }
+  private begin() { this.lulled = false; this.rec = [...this.pre]; this.pre = []; this.ev.onStart(); }
   private finish(rate: number, cutOff: boolean) { const r = this.rec; this.rec = null; this.det.reset(); if (r?.length) this.ev.onUtterance(toWav(r, rate), cutOff); }
   hold(on: boolean) { if (this.handsFree || this.paused || !ctx || on === this.held) return; this.held = on; if (on) this.begin(); else this.finish(ctx.sampleRate, false); }
   pause(p: boolean) { this.paused = p; this.held = false; this.rec = null; this.pre = []; this.det.reset(); }
   close() { this.node?.disconnect(); this.src?.disconnect(); this.stream?.getTracks().forEach((t) => t.stop()); this.stream = null; this.node = null; this.src = null; this.rec = null; }
 }
 
-interface Line { text: string; audio: Promise<AudioBuffer | null>; give: (b: AudioBuffer | null) => void }
-/** Plays a reply sentence by sentence and reports how much was heard if it gets interrupted. */
+/** Turns the server's raw 24 kHz samples into the speaker's own rate. Carries over between pieces, so there are no clicks at the joins. */
+export class Resampler {
+  private pos = 0; private last: number | null = null; private odd: Uint8Array<ArrayBuffer> | null = null;
+  constructor(private to: number, private from = 24_000) {}
+  push(bytes: Uint8Array): Float32Array<ArrayBuffer> {
+    const all = new Uint8Array((this.odd?.length ?? 0) + bytes.length); if (this.odd) all.set(this.odd); all.set(bytes, this.odd?.length ?? 0); const n = all.length >> 1; this.odd = all.length % 2 ? all.slice(-1) : null; if (!n) return new Float32Array(0);
+    const v = new DataView(all.buffer), x = new Float32Array(n + 1), step = this.from / this.to; for (let i = 0; i < n; i++) x[i + 1] = v.getInt16(i * 2, true) / 0x8000; x[0] = this.last ?? x[1]; this.last = x[n];
+    const out = new Float32Array(Math.max(0, Math.ceil((n - this.pos) / step))); let p = this.pos; for (let i = 0; i < out.length; i++, p += step) { const k = Math.floor(p), f = p - k; out[i] = x[k] * (1 - f) + x[Math.min(n, k + 1)] * f; } this.pos = p - n; return out;
+  }
+}
+
+interface Line { text: string; bufs: AudioBuffer[]; done: boolean; rs: Resampler | null }
+/** Plays a reply sentence by sentence, starting each one as soon as its first sound arrives, and reports how much was heard if it gets interrupted. */
 export class Speaker {
-  private lines: Line[] = []; private total: number | null = null; private wake: (() => void) | null = null; private run = 0; private cur: AudioBufferSourceNode | null = null; private an: AnalyserNode | null = null; private raf = 0;
-  heard = 0; playing = false; 
+  private lines: Line[] = []; private total: number | null = null; private waiting: (() => void)[] = []; private run = 0; private live = new Set<AudioBufferSourceNode>(); private an: AnalyserNode | null = null; private raf = 0;
+  heard = 0; playing = false;
   constructor(private onLevel: (n: number) => void, private gender: 'f' | 'm') {}
+  private wait() { return new Promise<void>((r) => { this.waiting.push(r); }); }
+  private poke() { const w = this.waiting; this.waiting = []; w.forEach((f) => f()); }
   /** Starts a reply. Resolves when it has all been spoken, or false if it was interrupted. */
   async start(useBrowserVoice: boolean): Promise<boolean> {
     this.stop(); const me = ++this.run; this.lines = []; this.total = null; this.heard = 0; this.playing = true;
     for (let i = 0; ; i++) {
-      while (i >= this.lines.length && this.total === null && me === this.run) await new Promise<void>((r) => { this.wake = r; });
-      if (me !== this.run) return false; if (i >= this.lines.length) break;
-      const buf = useBrowserVoice ? null : await this.lines[i].audio; if (me !== this.run) return false; this.heard = i + 1;
-      await (buf ? this.play(buf) : this.say(this.lines[i].text)); if (me !== this.run) return false;
+      while (i >= this.lines.length && this.total === null && me === this.run) await this.wait();
+      if (me !== this.run) return false; if (i >= this.lines.length) break; const l = this.lines[i];
+      while (!useBrowserVoice && !l.bufs.length && !l.done && me === this.run) await this.wait();
+      if (me !== this.run) return false; this.heard = i + 1;
+      await (l.bufs.length ? this.play(l, me) : this.say(l.text)); if (me !== this.run) return false;
     }
     this.playing = false; this.onLevel(0); return true;
   }
-  line(i: number, text: string) { let give!: Line['give']; const audio = new Promise<AudioBuffer | null>((r) => { give = r; }); this.lines[i] = { text, audio, give }; this.wake?.(); }
-  async audio(i: number, data: string | ArrayBuffer | null) { const l = this.lines[i]; if (!l) return; if (!data) return l.give(null); try { const c = await audioContext(); l.give(await c.decodeAudioData(typeof data === 'string' ? Uint8Array.from(atob(data), (x) => x.charCodeAt(0)).buffer : data)); } catch { l.give(null); } }
-  finish() { this.total = this.lines.length; this.wake?.(); }
-  /** Lets waiting sentences fall back to the browser voice when no more audio is coming. */
-  release() { this.lines.forEach((l) => l.give(null)); }
-  private async play(b: AudioBuffer) {
-    const c = await audioContext(); if (!this.an) { this.an = c.createAnalyser(); this.an.fftSize = 512; this.an.connect(c.destination); } const an = this.an, s = c.createBufferSource(); s.buffer = b; s.connect(an); this.cur = s; const d = new Float32Array(an.fftSize);
+  line(i: number, text: string) { this.lines[i] = { text, bufs: [], done: false, rs: null }; this.poke(); }
+  /** Adds the next piece of a sentence: raw 16-bit samples, as bytes or base64. */
+  audio(i: number, data: string | Uint8Array) {
+    const l = this.lines[i]; if (!l || l.done || !ctx) return; l.rs ??= new Resampler(ctx.sampleRate); const x = l.rs.push(typeof data === 'string' ? Uint8Array.from(atob(data), (c) => c.charCodeAt(0)) : data);
+    if (x.length) { const b = ctx.createBuffer(1, x.length, ctx.sampleRate); b.copyToChannel(x, 0); l.bufs.push(b); this.poke(); }
+  }
+  /** No more audio is coming for this sentence. One that never got any is read by the browser voice. */
+  end(i: number) { const l = this.lines[i]; if (l) { l.done = true; this.poke(); } }
+  finish() { this.total = this.lines.length; this.poke(); }
+  release() { this.lines.forEach((l) => { l.done = true; }); this.poke(); }
+  private async play(l: Line, me: number) {
+    const c = await audioContext(); if (me !== this.run) return; if (!this.an) { this.an = c.createAnalyser(); this.an.fftSize = 512; this.an.connect(c.destination); } const an = this.an, d = new Float32Array(an.fftSize);
     const tick = () => { an.getFloatTimeDomainData(d); let x = 0; for (const v of d) x += v * v; this.onLevel(Math.min(1, Math.sqrt(x / d.length) * 6)); this.raf = requestAnimationFrame(tick); }; tick();
-    await new Promise<void>((r) => { s.onended = () => r(); s.start(); }); cancelAnimationFrame(this.raf); this.onLevel(0);
+    // Pieces are lined up back to back on the audio clock. The small head start hides uneven delivery.
+    let at = c.currentTime + (l.done ? 0.02 : 0.12), ended: Promise<void> = Promise.resolve();
+    for (let k = 0; ; k++) {
+      while (k >= l.bufs.length && !l.done && me === this.run) await this.wait(); if (me !== this.run || k >= l.bufs.length) break;
+      const s = c.createBufferSource(); s.buffer = l.bufs[k]; s.connect(an); at = Math.max(at, c.currentTime + 0.01); this.live.add(s); ended = new Promise<void>((r) => { s.onended = () => { this.live.delete(s); r(); }; }); s.start(at); at += l.bufs[k].duration;
+    }
+    await ended; if (me === this.run) { cancelAnimationFrame(this.raf); this.onLevel(0); }
   }
   private say(text: string) { return new Promise<void>((r) => { if (!('speechSynthesis' in window)) return r(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; const v = speechSynthesis.getVoices().filter((x) => x.lang.startsWith('en')); u.voice = v.find((x) => (this.gender === 'f' ? /samantha|zira|aria|female/i : /alex|david|guy|male/i).test(x.name)) ?? v[0] ?? null; const guard = setTimeout(r, 2500 + text.length * 110); u.onend = u.onerror = () => { clearTimeout(guard); this.onLevel(0); r(); }; u.onboundary = () => this.onLevel(0.3 + Math.random() * 0.4); speechSynthesis.speak(u); }); }
-  stop() { this.run++; this.wake?.(); try { this.cur?.stop(); } catch { /* already ended */ } this.cur = null; if ('speechSynthesis' in window) speechSynthesis.cancel(); cancelAnimationFrame(this.raf); this.playing = false; this.onLevel(0); }
+  stop() { this.run++; this.poke(); this.live.forEach((x) => { try { x.stop(); } catch { /* already ended */ } }); this.live.clear(); if ('speechSynthesis' in window) speechSynthesis.cancel(); cancelAnimationFrame(this.raf); this.playing = false; this.onLevel(0); }
 }

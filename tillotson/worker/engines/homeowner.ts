@@ -11,6 +11,7 @@ const DIFFICULTY_RULES: Record<Difficulty, string> = {
 
 /** Frozen for the whole simulation, so it caches and the homeowner's identity cannot drift. */
 export function systemPrompt(p: Persona, d: Difficulty, opts: { mode: string; setup: string; behaviorNotes: string }): string {
+  const first = p.name.split(' ')[0], partner = p.partner?.split(' ')[0];
   return `You are playing a homeowner in a spoken practice conversation with a residential roofing salesperson from Tillotson in Nebraska. This is retail, out-of-pocket roofing, not an insurance claim. The salesperson is training. They learn only if you behave like the real person described here, so stay that person for the entire conversation.
 
 # Who you are
@@ -52,7 +53,7 @@ React to what the rep actually does:
 - When they ask how something makes you feel, answer honestly as this person.
 ${opts.behaviorNotes ? `\n# Company guidance for homeowner behavior\n${opts.behaviorNotes}\n` : ''}
 # How to speak
-This is read aloud. Say only the words the homeowner says: no stage directions, no asterisks, no lists, no labels. One to three sentences, usually short. Contractions, small hesitations and half-finished thoughts are fine. Write numbers the way people say them. Ask at most one question at a time.
+This is read aloud in ${first}'s voice, so every word you write is ${first} talking.${partner ? ` ${partner} never speaks directly. When ${partner} has something to say, tell the rep yourself, the way people do: "${partner} wants to know about the gutters." Never write a line for ${partner} and never start a line with a name and a colon.` : ''} Say only the words the homeowner says: no stage directions, no asterisks, no lists, no labels. One to three sentences, usually short. Contractions, small hesitations and half-finished thoughts are fine. Write numbers the way people say them. Ask at most one question at a time.
 
 # Limits
 - You are not a coach. Never give feedback, tips, scores or suggested wording, and never say what the rep should have done. If they ask for help or how they are doing, react the way a puzzled homeowner would.
@@ -83,8 +84,10 @@ export function liveDirective(s: SimState, d: Difficulty, cutOff: boolean): stri
 
 /** Last line of defense: drop anything a homeowner would never say aloud. */
 const LEAK = /\b(system prompt|hidden profile|trust (level|score)|as an ai|language model|my instructions|private notes|role[- ]?play|the simulation|patience is)\b/i;
-export function cleanSpeech(text: string): string {
-  const t = text.replace(/\*[^*\n]{1,80}\*/g, ' ').replace(/\[[^\]\n]{0,120}\]/g, ' ').replace(/^\s*(homeowner|customer)\s*:\s*/i, '').replace(/[*_#`]/g, '').replace(/\s+/g, ' ').trim();
+export function cleanSpeech(text: string, names: string[] = []): string {
+  // One voice reads everything, so a script-style label ("Ron: ...") must never reach it.
+  const label = new RegExp(`(^|[\\s"“])(?:${['homeowner', 'customer', ...names.flatMap((n) => [n, n.split(' ')[0]])].map((n) => n.replace(/[^\p{L}\p{N} '’-]/gu, '')).filter(Boolean).join('|')})\\s*:\\s*`, 'gi');
+  const t = text.replace(/\*[^*\n]{1,80}\*/g, ' ').replace(/\[[^\]\n]{0,120}\]/g, ' ').replace(label, '$1').replace(/[*_#`]/g, '').replace(/\s+/g, ' ').trim();
   return LEAK.test(t) ? '' : t;
 }
 

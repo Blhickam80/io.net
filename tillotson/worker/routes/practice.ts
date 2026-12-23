@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { type App, type Ctx, type Settings, HttpError, body, checkBudget, effortOf, getSettings, id, now, rateLimit, recordUsage } from '../core.ts';
+import { type App, type Ctx, type Settings, HttpError, body, checkBudget, effortOf, getSettings, id, monthSpend, now, rateLimit, recordUsage, withinBudget } from '../core.ts';
 import type { Difficulty, Mode, PackageOption, ReportDetail, SimView, TurnView } from '../../shared/domain.ts';
 import { EXERCISE } from '../content/exercises.ts';
 import { criteriaFor, type Criterion } from '../content/methodology.ts';
@@ -8,7 +8,7 @@ import { buildPersona, rng, type Persona } from '../engines/persona.ts';
 import { MONOLOGUE_LIMIT, SIGNALS, applyRead, initialState, type SimState } from '../engines/state.ts';
 import { cleanSpeech, liveDirective, systemPrompt, takeSentences } from '../engines/homeowner.ts';
 import { createLlm, type ChatMessage } from '../engines/llm.ts';
-import { createVoice, voiceFor } from '../engines/voice.ts';
+import { PCM_RATE, createVoice, pieces, voiceFor } from '../engines/voice.ts';
 import { readExchange } from '../engines/director.ts';
 import { MIN_REP_TURNS, buildReport, evaluate, evaluatorInput, exerciseCriteria, type EvalTurn } from '../engines/evaluation.ts';
 import { pickExercise, type History } from '../engines/coaching.ts';
@@ -77,7 +77,7 @@ function sse(c: Ctx, run: (send: (event: string, data: unknown) => void) => Prom
   c.executionCtx.waitUntil(job); // Finish saving even if the browser drops the connection.
   return new Response(ts.readable, { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no' } });
 }
-const b64 = (buf: ArrayBuffer) => { const a = new Uint8Array(buf); let s = ''; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode(...a.subarray(i, i + 0x8000)); return btoa(s); };
+const b64 = (a: Uint8Array) => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64');
 
 export const practice = new Hono<App>()
   .get('/options', async (c) => {
@@ -131,7 +131,7 @@ export const practice = new Hono<App>()
     const t = await c.env.DB.prepare("SELECT text FROM turns WHERE sim_id = ? AND seq = ? AND speaker = 'homeowner'").bind(s.id, Number(c.req.param('seq'))).first<{ text: string }>(); if (!t) throw new HttpError(404, 'Not found.');
     const voice = createVoice(c.env); if (!voice) throw new HttpError(503, 'The homeowner’s voice is not connected.'); const p = JSON.parse(s.persona) as StoredPersona, v = voiceFor(p.gender, p.voice);
     const r = await voice.speak(t.text, v); c.executionCtx.waitUntil(recordUsage(c.env.DB, { userId: u.id, simId: s.id, engine: 'speech_out', model: v, units: t.text.length, costUsd: r.costUsd, ms: r.ms }));
-    return new Response(r.audio, { headers: { 'content-type': 'audio/mpeg' } });
+    return new Response(r.audio, { headers: { 'content-type': `audio/pcm;rate=${PCM_RATE}` } });
   })
 
   .post('/:id/action', async (c) => {
@@ -152,13 +152,14 @@ export const practice = new Hono<App>()
 
   .post('/:id/turn', async (c) => {
     const b = await body(c, z.object({ text: z.string().trim().min(1).max(4000), input: z.enum(['voice', 'text']), wantAudio: z.boolean(), cutOff: z.boolean().optional(), heardSentences: z.number().int().min(0).max(50).optional() }));
-    const first = await ownSim(c), db = c.env.DB, u = c.get('user'), settings = await getSettings(db);
-    await rateLimit(db, `turn:${u.id}`, 40, 60); await checkBudget(db, settings);
+    // The rep is waiting to hear a reply, so everything that can happen at once does.
+    const db = c.env.DB, u = c.get('user'); const [first, settings, spent] = await Promise.all([ownSim(c), getSettings(db), monthSpend(db), rateLimit(db, `turn:${u.id}`, 40, 60)]); withinBudget(settings, spent);
     const limit = timeLimit(first, JSON.parse(first.persona)); if (limit && now() - first.started_at > (limit + 60) * 1000) throw new HttpError(409, 'Time is up. End the exercise to see your score.');
     const llm = first.mode === 'delivery' ? null : createLlm(c.env); await lock(db, first.id, 'active', 90_000);
     return sse(c, async (send) => {
       try {
-        const sim = (await db.prepare('SELECT * FROM sims WHERE id = ?').bind(first.id).first<SimRow>())!; const p = JSON.parse(sim.persona) as StoredPersona, st = JSON.parse(sim.state) as SimState; const turns = await turnsOf(db, sim.id);
+        const [row, turns, behaviorNotes] = await Promise.all([db.prepare('SELECT * FROM sims WHERE id = ?').bind(first.id).first<SimRow>(), turnsOf(db, first.id), approvedText(db, 'homeowner_behavior', 4000)]);
+        const sim = row!, p = JSON.parse(sim.persona) as StoredPersona, st = JSON.parse(sim.state) as SimState;
         const writes: D1PreparedStatement[] = []; const prev = turns.findLast((t) => t.speaker === 'homeowner');
         // If the rep talked over the homeowner, remember only what they let them say.
         if (b.heardSentences !== undefined && prev && turns[turns.length - 1] === prev) {
@@ -169,12 +170,12 @@ export const practice = new Hono<App>()
         if (!llm) { await db.batch([...writes, insert({ ...rep, input: b.input, cut: rep.cut_off })]); send('done', { repSeq, seq: null }); return; }
 
         const voice = b.wantAudio && settings.voice === 'deepgram' ? createVoice(c.env) : null, voiceId = voiceFor(p.gender, p.voice);
-        const system = systemPrompt(p, sim.difficulty, { mode: sim.mode, setup: p.setup, behaviorNotes: await approvedText(db, 'homeowner_behavior', 4000) });
+        const system = systemPrompt(p, sim.difficulty, { mode: sim.mode, setup: p.setup, behaviorNotes });
         const messages: ChatMessage[] = [...toMessages([...turns, rep]), { role: 'system', content: liveDirective(st, sim.difficulty, !!b.cutOff) }];
         let buf = ''; const spoken: string[] = []; const audio: Promise<unknown>[] = []; let voiceDown = false;
         const say = (raw: string) => {
-          const text = cleanSpeech(raw); if (!text) return; const i = spoken.push(text) - 1; send('text', { i, text }); if (!voice) return;
-          audio.push(voice.speak(text, voiceId).then((r) => { send('audio', { i, data: b64(r.audio) }); return recordUsage(db, { userId: u.id, simId: sim.id, engine: 'speech_out', model: voiceId, units: text.length, costUsd: r.costUsd, ms: r.ms }); }).catch((e) => { console.error('tts_failed', e); send('audio', { i, data: null }); if (!voiceDown) { voiceDown = true; send('notice', { message: 'The homeowner’s voice dropped out. Using your browser’s voice for now.' }); } }));
+          const text = cleanSpeech(raw, [p.name, p.partner ?? '']); if (!text) return; const i = spoken.push(text) - 1; send('text', { i, text }); if (!voice) return;
+          audio.push(voice.speak(text, voiceId).then(async (r) => { try { for await (const x of pieces(r.audio)) send('audio', { i, data: b64(x) }); } finally { send('audio', { i, end: true }); } return recordUsage(db, { userId: u.id, simId: sim.id, engine: 'speech_out', model: voiceId, units: text.length, costUsd: r.costUsd, ms: r.ms }); }).catch((e) => { console.error('tts_failed', e); send('audio', { i, end: true }); if (!voiceDown) { voiceDown = true; send('notice', { message: 'The homeowner’s voice dropped out. Using your browser’s voice for now.' }); } }));
         };
         let r: Awaited<ReturnType<typeof llm.stream>>;
         try { r = await llm.stream({ model: settings.models.homeowner, effort: effortOf(settings.models.homeownerEffort), system, messages, maxTokens: 4000 }, (d) => { buf += d; const x = takeSentences(buf); buf = x.rest; x.sentences.forEach(say); }); }

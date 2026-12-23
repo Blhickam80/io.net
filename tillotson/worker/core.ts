@@ -83,7 +83,8 @@ export const SettingsSchema = z.object({
 export type Settings = z.infer<typeof SettingsSchema>;
 export const DEFAULTS: Settings = {
   weights: Object.fromEntries(CATEGORIES.map((c) => [c.id, c.weight])) as Settings['weights'],
-  models: { homeowner: 'claude-opus-5-6', homeownerEffort: 'low', director: 'claude-opus-5-6', directorEffort: 'low', evaluator: 'claude-opus-5-6', evaluatorEffort: 'high', ask: 'claude-opus-5-6' },
+  // The homeowner answers aloud, so speed counts: Sonnet replies about twice as fast as Opus and stays in character.
+  models: { homeowner: 'claude-sonnet-5-6', homeownerEffort: 'low', director: 'claude-opus-5-6', directorEffort: 'low', evaluator: 'claude-opus-5-6', evaluatorEffort: 'high', ask: 'claude-opus-5-6' },
   voice: 'deepgram', budget: { monthlyUsd: 300, simsPerDay: 20 }, assignments: { passScore: 70, dueDays: 3, maxOpen: 3 }, certification: { quizPass: 80 }, ezPay: { months: null, aprPercent: null },
 };
 export async function getSettings(db: D1Database): Promise<Settings> {
@@ -96,6 +97,7 @@ export async function monthSpend(db: D1Database) {
   const d = new Date(); const start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
   return (await db.prepare('SELECT COALESCE(SUM(cost_usd),0) AS n FROM ai_usage WHERE created_at >= ?').bind(start).first<{ n: number }>())!.n;
 }
-export async function checkBudget(db: D1Database, s: Settings) {
-  if ((await monthSpend(db)) >= s.budget.monthlyUsd) throw new HttpError(503, 'This month’s AI budget has been used. An administrator can raise it in Settings.');
+export const checkBudget = async (db: D1Database, s: Settings) => withinBudget(s, await monthSpend(db));
+export function withinBudget(s: Settings, spent: number) {
+  if (spent >= s.budget.monthlyUsd) throw new HttpError(503, 'This month’s AI budget has been used. An administrator can raise it in Settings.');
 }

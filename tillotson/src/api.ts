@@ -11,7 +11,7 @@ export async function api<T>(path: string, o: { method?: string; json?: unknown;
   const r = await fetch(`/api${path}`, { method: o.method ?? (has ? 'POST' : 'GET'), body: o.raw ?? (o.json !== undefined ? JSON.stringify(o.json) : undefined), headers: has ? { 'content-type': o.type ?? 'application/json' } : undefined, signal: o.signal }).catch((e) => { if (e?.name === 'AbortError') throw e; throw new ApiError(0, OFFLINE); });
   return r.ok ? ((await r.json()) as T) : fail(r);
 }
-export async function apiAudio(path: string): Promise<ArrayBuffer> { const r = await fetch(`/api${path}`).catch(() => { throw new ApiError(0, OFFLINE); }); return r.ok ? r.arrayBuffer() : fail(r); }
+export async function apiAudio(path: string): Promise<ReadableStream<Uint8Array>> { const r = await fetch(`/api${path}`).catch(() => { throw new ApiError(0, OFFLINE); }); return r.ok && r.body ? r.body : fail(r); }
 
 /** POSTs and reads a server-sent event stream until it closes. */
 export async function stream(path: string, json: unknown, on: (event: string, data: any) => void): Promise<void> {

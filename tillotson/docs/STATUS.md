@@ -24,7 +24,8 @@ Still to learn from people: how it holds up with real microphones, speakerphone 
 | 2. Homeowner | 10 personas, 3 levels, 3 full appointments, 12 objections, memory, voice in and out, interruptions, pause, resume later | Echo and noise on real phones and in trucks |
 | 3. Scoring | Seven weighted categories, quote checks, report, rewrites | Agreement with human coaches |
 | 4. Assignments | 22 exercises, automatic pick, tries, time, best score, manager assignments | |
-| 5. Academy | 16 courses, 35 lessons, 40 questions, certifications, video links | Videos: none included. A direct link can be added to any lesson |
+| 5. Academy | 22 courses, 61 lessons with two quick questions each, 66 quiz questions, the playbook's 10 charts, private workbook boxes, certifications, video links | Videos: none included. A direct link can be added to any lesson |
+| 5a. Weekly goal | One lesson and one scored role-play on the same day is a training day. Goal: 4 a week, set in Admin, Settings. Reps see it on the dashboard, managers see it for each rep | No reminders when a rep falls behind |
 | 5b. Drills and guide | 12 objection drills with typed answers checked by AI, a one-page process guide with a package builder, a 5-minute timer | |
 | 6. Dashboards and admin | Rep, team, company, people, scenarios, documents, courses, settings, cost, activity | Email and reminders. No CRM link, so no real sales figures |
 
@@ -34,7 +35,11 @@ Photos in the practice inspection are written descriptions, not pictures. Vocal 
 
 40% certifications, 20% objections mastered, 40% average of the last five scored practices. An objection is mastered by a live score at or above the passing score, or by a typed answer that hits every step with no red flags. Reps cannot mark their own.
 
+A certification needs every lesson in the course and a passed quiz. Course practice was removed from the academy at the owner's request.
+
 ## Missing content
+
+Numbers in the playbook that do not fit the owner's target of 4 inspections a week and still need a decision: 8–12 appointments set, 6–8 proposals and 2–4 contracts on the weekly scoreboard, and 8 or more inspections a week in the later career stages.
 
 The app says these are missing instead of guessing. They are listed under Admin, Knowledge.
 

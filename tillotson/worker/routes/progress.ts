@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { type App, HttpError, body, can, getSettings, id, need, now, targetUser } from '../core.ts';
+import { weeks } from '../engines/week.ts';
 import { CATEGORIES, type Readiness, readinessOf } from '../../shared/domain.ts';
 
 const SCORED = "mode IN ('appointment','objection')";
@@ -14,16 +15,17 @@ export async function readiness(db: D1Database, userId: string): Promise<Readine
   return readinessOf(r!);
 }
 export async function summary(db: D1Database, userId: string) {
-  const [[recent, cats, asg, certs, act, lessons], ready] = await Promise.all([db.batch<Record<string, unknown>>([
+  const set = await getSettings(db); const [[recent, cats, asg, certs, act, lessons, next], ready, week] = await Promise.all([db.batch<Record<string, unknown>>([
     db.prepare(`SELECT r.id, r.overall, r.mode, r.difficulty, r.created_at AS createdAt, s.scenario_title AS title, s.outcome FROM reports r JOIN sims s ON s.id = r.sim_id WHERE r.user_id = ? AND r.${SCORED} ORDER BY r.created_at DESC LIMIT 30`).bind(userId),
     db.prepare('SELECT category, score, created_at FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY category ORDER BY created_at DESC) AS n FROM category_scores WHERE user_id = ?) WHERE n <= 10').bind(userId),
     db.prepare('SELECT a.id, a.title, a.instructions, a.why, a.minutes, a.status, a.source, a.pass_score AS passScore, a.baseline, a.best, a.attempts, a.seconds, a.due_at AS dueAt, a.created_at AS createdAt, a.completed_at AS completedAt, a.source_report_id AS reportId, u.name AS assignedBy FROM assignments a LEFT JOIN users u ON u.id = a.assigned_by WHERE a.user_id = ? ORDER BY a.status DESC, a.due_at LIMIT 60').bind(userId),
     db.prepare('SELECT c.path_id AS pathId, p.title, c.earned_at AS earnedAt FROM certifications c JOIN paths p ON p.id = c.path_id WHERE c.user_id = ? ORDER BY c.earned_at DESC').bind(userId),
     db.prepare("SELECT COUNT(*) AS sessions, COALESCE(SUM(seconds),0) AS seconds, SUM(started_at > ?1) AS week FROM sims WHERE user_id = ?2 AND status = 'scored'").bind(now() - 7 * 86_400_000, userId),
     db.prepare('SELECT (SELECT COUNT(*) FROM lesson_progress lp JOIN lessons l ON l.id = lp.lesson_id JOIN paths p ON p.id = l.path_id WHERE lp.user_id = ? AND p.active = 1) AS done, (SELECT COUNT(*) FROM lessons l JOIN paths p ON p.id = l.path_id WHERE p.active = 1) AS total').bind(userId),
-  ]), readiness(db, userId)]);
+    db.prepare('SELECT l.title, p.id AS pathId, p.title AS course FROM lessons l JOIN paths p ON p.id = l.path_id WHERE p.active = 1 AND NOT EXISTS (SELECT 1 FROM lesson_progress x WHERE x.lesson_id = l.id AND x.user_id = ?) ORDER BY p.sort, l.sort LIMIT 1').bind(userId),
+  ]), readiness(db, userId), weeks(db, now(), set.training.daysPerWeek, set.certification.quizPass, userId)]);
   const by = CATEGORIES.map((c) => { const v = (cats.results as { category: string; score: number }[]).filter((x) => x.category === c.id).map((x) => x.score); const avg = (a: number[]) => (a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null); return { id: c.id, label: c.label, latest: avg(v.slice(0, 3)), earlier: avg(v.slice(3)), n: v.length }; });
-  return { reports: recent.results, categories: by, assignments: asg.results, certifications: certs.results, activity: act.results[0], lessons: lessons.results[0], readiness: ready };
+  return { reports: recent.results, categories: by, assignments: asg.results, certifications: certs.results, activity: act.results[0], lessons: lessons.results[0], nextLesson: next.results[0] ?? null, week: week(userId), readiness: ready };
 }
 
 export const progress = new Hono<App>()

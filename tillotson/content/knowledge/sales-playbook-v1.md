@@ -932,8 +932,8 @@ Your best salespeople may already live on the street: happy customers who talk a
 
 | Reward | Amount |
 |---|---|
-| Referral that turns into an inspection, or a social / Nextdoor post about us | [$_______] |
-| Referral that becomes a completed roof replacement | [$_______] (paid at completion) |
+| Referral that turns into an inspection, or a social / Nextdoor post about us | $250 |
+| Referral that becomes a completed roof replacement | $250 (paid at completion) |
 
 > **SAY IT LIKE THIS**
 > "So glad you're happy with the roof. A lot of our work comes from people like you telling a neighbor. We actually have a referral program that thanks you for it. Can I tell you how it works?"
@@ -1092,7 +1092,7 @@ Your habits in the first 90 days decide your career. Follow this plan and you'll
 |  | Week 2 | GAF product training and parts of a roof. Shadow three full 25-Point Inspections. |
 |  | Week 3 | Insurance basics: reading an Xactimate estimate, supplements. Shadow two adjuster meetings. |
 |  | Week 4 | Start hanging and knocking on your own with daily check-ins. Set your first 3 solo inspections. Contact your first 24 warm-market names. |
-| Days 31–60<br>Build your pipeline | Weeks 5–6 | Run 8+ inspections a week on your own. Full iPad walkthroughs. Close your first 2 retail jobs. Submit your first insurance claim packet. |
+| Days 31–60<br>Build your pipeline | Weeks 5–6 | Run 4 inspections a week on your own. Full iPad walkthroughs. Close your first 2 retail jobs. Submit your first insurance claim packet. |
 |  | Weeks 7–8 | Reach $40,000 in contracts. Pick your top 3 lead sources (storm, neighborhood system, referrals / COI). |
 | Days 61–90<br>Produce | Weeks 9–10 | Pace $25,000+ a month in closed revenue. Hold a 30%+ close rate. Run the 5-Step Neighborhood System on every job. |
 |  | Weeks 11–12 | Full independence. Hit monthly quota. Review your scoreboard with the Sales Director and set next-quarter goals. |
@@ -1139,7 +1139,7 @@ You can't manage what you don't measure. These numbers show you what's working b
 | Metric | Rookie<br>0–3 mo | Developing<br>3–6 mo | Solid<br>6–12 mo | Top<br>12+ mo |
 |---|---|---|---|---|
 | Monthly revenue closed | $20K–40K | $40K–75K | $75K–150K | $150K+ |
-| Inspections / week | 5–8 | 8–12 | 12–16 | 16–20+ |
+| Inspections / week | 4 | 8–12 | 12–16 | 16–20+ |
 | Appointments set / week | 5+ | 8+ | 12+ | 16+ |
 | Close rate | 15–20% | 25–30% | 30–40% | 40%+ |
 | Average job | $10K–14K | $12K–16K | $14K–20K | $18K–25K+ |
@@ -1151,7 +1151,7 @@ You can't manage what you don't measure. These numbers show you what's working b
 |---|---|
 | Doors knocked or calls made | 30–50 doors or 50+ dials |
 | Real conversations | 10–15 |
-| Inspections set / run | 2–3 / 2–3 |
+| Inspections | On pace for 4 a week |
 | Proposals | 1–2 |
 | Pipeline follow-ups | 5–10 |
 | AccuLynx logging | 100%, same day |
@@ -1173,6 +1173,19 @@ You can't manage what you don't measure. These numbers show you what's working b
 ## The funnels: how $1,000,000 actually happens
 
 Big goals feel impossible until you break them into a day. These two funnels show the same math from both directions.
+
+| Step | A week | Rate to get there |
+|---|---|---|
+| Doors knocked | 150–250 (30–50 a day) | Start here |
+| Leads | 20 | About 1 in 8 to 1 in 13 doors |
+| Qualified | 10 | 50% of leads |
+| Inspections | 4 | 40% of qualified |
+| Presentations | 3.2 | 80% of inspections |
+| Ready to buy | 2 | 63% of presentations |
+| Signed | 1.1 | 56% of ready to buy |
+| Installed | 1 | 90% of signed |
+
+One installed $20,000 job a week for 50 weeks is $1,000,000.
 
 > **FIELD TIP**
 > Your own percentages will be different. After 60 days, plug your real numbers in with your manager. If one step is weak, that's what to coach.
@@ -1197,7 +1210,7 @@ Every week ask yourself: Who are my top 3 prospects? My top 3 customers? My top 
 
 > **DATA IS KING**
 > AccuLynx is the scoreboard. Log every contact the same day. Tag every lead by source. Set a next follow-up date on every open deal.
-> No open deal goes more than 5 days without a touch. Stages: New Lead → Inspection Scheduled → Inspection Complete → Proposal / Claim → Approved → Contracted → Installed → Complete.
+> No open deal goes more than 3 days without a touch. Stages: New Lead → Inspection Scheduled → Inspection Complete → Proposal / Claim → Approved → Contracted → Installed → Complete.
 
 ## Money-Making Activities (M.M.A.'s)
 
@@ -1240,7 +1253,7 @@ What gets measured gets coached. Your Friday scoreboard and a steady coaching rh
 | Doors knocked / dials made | 150–250 |  |  |
 | Conversations held | 50–75 |  |  |
 | Appointments set | 8–12 |  |  |
-| Inspections completed | 8–12 |  |  |
+| Inspections completed | 4 |  |  |
 | Proposals submitted | 6–8 |  |  |
 | Contracts signed | 2–4 |  |  |
 | Revenue closed ($) | $15K–30K+ |  |  |
@@ -1256,9 +1269,9 @@ What gets measured gets coached. Your Friday scoreboard and a steady coaching rh
 
 ## Warning signs you're off track
 
-- Fewer than 5 inspections this week
+- Fewer than 4 inspections this week
 - Close rate under 20%: check your trial close and the 7 questions
-- Open deals in AccuLynx untouched for 3+ days
+- Any open deal in AccuLynx untouched for more than 3 days
 - Pipeline under $150,000
 - No reviews or referrals this month
 - Skipping attics or neighbor hangers
@@ -1410,7 +1423,7 @@ Keep this on your visor. Read it before every appointment.
 
 | MY DAILY NON-NEGOTIABLES | SIGNS I'M OFF TRACK |
 |---|---|
-| ■ 30–50 doors or 50+ dials, then one more door<br>■ 2–3 inspections set and run<br>■ Arrive 15–20 min early, hang 15–20 hangers<br>■ Everything in AccuLynx the same day<br>■ 5–10 follow-ups + 1 thank-you card per appointment<br>■ 5-Step Neighborhood System on every job<br>■ Friday scoreboard to the Sales Director | ■ Fewer than 5 inspections this week<br>■ Close rate under 20%<br>■ Deals untouched for 3+ days<br>■ Pipeline under $150,000<br>■ No reviews or referrals this month<br>■ Skipping attics or hangers<br>■ Waiting on company leads |
+| ■ 30–50 doors or 50+ dials, then one more door<br>■ On pace for 4 inspections this week<br>■ Arrive 15–20 min early, hang 15–20 hangers<br>■ Everything in AccuLynx the same day<br>■ 5–10 follow-ups + 1 thank-you card per appointment<br>■ 5-Step Neighborhood System on every job<br>■ Friday scoreboard to the Sales Director | ■ Fewer than 4 inspections this week<br>■ Close rate under 20%<br>■ Any open deal untouched for more than 3 days<br>■ Pipeline under $150,000<br>■ No reviews or referrals this month<br>■ Skipping attics or hangers<br>■ Waiting on company leads |
 
 | Stage | Do this |
 |---|---|

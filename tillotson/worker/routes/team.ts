@@ -1,12 +1,13 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { type App, HttpError, audit, body, can, getSettings, id, need, now, targetUser } from '../core.ts';
-import { CATEGORIES } from '../../shared/domain.ts';
+import { CATEGORIES, type TrainingWeek } from '../../shared/domain.ts';
+import { weeks } from '../engines/week.ts';
 import { EXERCISE, EXERCISES } from '../content/exercises.ts';
 import { summary } from './progress.ts';
 
 const DAY = 86_400_000;
-export interface Member { id: string; name: string; teamId: string | null; team: string | null; lastPractice: number | null; sessions7: number; sessions30: number; recent: number | null; earlier: number | null; openAsg: number; overdue: number; doneAsg: number; certs: number; lessons: number; weakest: string | null; flags: string[] }
+export interface Member { id: string; name: string; teamId: string | null; team: string | null; lastPractice: number | null; sessions7: number; sessions30: number; recent: number | null; earlier: number | null; openAsg: number; overdue: number; doneAsg: number; certs: number; lessons: number; weakest: string | null; week: TrainingWeek; flags: string[] }
 /** Plain, explainable rules. No prediction. */
 export function flagsFor(m: Pick<Member, 'lastPractice' | 'overdue' | 'recent' | 'earlier'>, t: number): string[] {
   const f: string[] = [];
@@ -17,7 +18,7 @@ export function flagsFor(m: Pick<Member, 'lastPractice' | 'overdue' | 'recent' |
 }
 async function members(db: D1Database, teamId: string | null): Promise<Member[]> {
   const t = now(), where = `u.role = 'rep' AND u.status = 'active' ${teamId ? 'AND u.team_id = ?2' : ''}`; const args = teamId ? [t, teamId] : [t];
-  const [rows, cats] = await db.batch<Record<string, unknown>>([
+  const set = await getSettings(db), week = await weeks(db, t, set.training.daysPerWeek, set.certification.quizPass); const [rows, cats] = await db.batch<Record<string, unknown>>([
     db.prepare(`WITH r AS (SELECT user_id, overall, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at DESC) AS n FROM reports WHERE mode IN ('appointment','objection')) SELECT u.id, u.name, u.team_id AS teamId, t.name AS team,
       (SELECT MAX(started_at) FROM sims s WHERE s.user_id = u.id AND s.status = 'scored') AS lastPractice, (SELECT COUNT(*) FROM sims s WHERE s.user_id = u.id AND s.status = 'scored' AND s.started_at > ?1 - ${7 * DAY}) AS sessions7,
       (SELECT COUNT(*) FROM sims s WHERE s.user_id = u.id AND s.status = 'scored' AND s.started_at > ?1 - ${30 * DAY}) AS sessions30, (SELECT ROUND(AVG(overall)) FROM r WHERE r.user_id = u.id AND n <= 5) AS recent, (SELECT ROUND(AVG(overall)) FROM r WHERE r.user_id = u.id AND n BETWEEN 6 AND 10) AS earlier,
@@ -26,7 +27,7 @@ async function members(db: D1Database, teamId: string | null): Promise<Member[]>
     db.prepare(`SELECT user_id, category, AVG(score) AS avg FROM (SELECT k.*, ROW_NUMBER() OVER (PARTITION BY user_id, category ORDER BY created_at DESC) AS n FROM category_scores k) WHERE n <= 5 GROUP BY user_id, category`),
   ]);
   return (rows.results as unknown as Member[]).map((m) => {
-    const low = (cats.results as { user_id: string; category: string; avg: number }[]).filter((x) => x.user_id === m.id).sort((a, b) => a.avg - b.avg)[0]; return { ...m, weakest: low?.category ?? null, flags: flagsFor(m, t) };
+    const low = (cats.results as { user_id: string; category: string; avg: number }[]).filter((x) => x.user_id === m.id).sort((a, b) => a.avg - b.avg)[0]; return { ...m, weakest: low?.category ?? null, week: week(m.id), flags: flagsFor(m, t) };
   });
 }
 

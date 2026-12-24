@@ -14,6 +14,9 @@ import { pickExercise } from '../worker/engines/coaching.ts';
 import { chunk, toMatch } from '../worker/engines/knowledge.ts';
 import { DEFAULTS, SettingsSchema, can, checkPassword, hashPassword, type User } from '../worker/core.ts';
 import { flagsFor } from '../worker/routes/team.ts';
+import { trainingWeek } from '../worker/engines/week.ts';
+import { CHARTS } from '../src/charts.tsx';
+import seed from '../worker/content/seed.json';
 import { monthly, termsOf, toMessages } from '../worker/routes/practice.ts';
 
 const LEVELS: Difficulty[] = ['beginner', 'intermediate', 'advanced'];
@@ -124,5 +127,28 @@ describe('objection drills', () => {
   it('weighs readiness 40 / 20 / 40', () => {
     const r = { certified: 0, courses: 16, mastered: 0, objections: 12, practiceAvg: null, practices: 0, openAssignments: 0 }; expect(readinessOf(r)).toMatchObject({ score: 0, tier: 'Onboarding' });
     expect(readinessOf({ ...r, certified: 16, mastered: 12, practiceAvg: 100 })).toMatchObject({ score: 100, tier: 'Field ready' }); expect(readinessOf({ ...r, certified: 8, mastered: 6, practiceAvg: 50 }).score).toBe(50);
+  });
+});
+
+describe('weekly training days', () => {
+  const at = (iso: string) => Date.parse(iso); const NOW = at('2026-12-24T18:00:00Z'); // Thursday noon in Omaha
+  it('needs a lesson and a role-play on the same day, and counts a day once', () => {
+    const w = trainingWeek([at('2026-12-21T15:00:00Z'), at('2026-12-21T16:00:00Z'), at('2026-12-22T15:00:00Z')], [at('2026-12-21T20:00:00Z'), at('2026-12-21T21:00:00Z'), at('2026-12-23T20:00:00Z')], NOW, 4);
+    expect(w).toMatchObject({ goal: 4, done: 1, last: 0, today: { lesson: false, play: false } }); expect(w.days.map((d) => d.date)).toEqual(['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27']); expect(w.days.map((d) => d.when)).toEqual(['past', 'past', 'past', 'today', 'ahead', 'ahead', 'ahead']);
+  });
+  it('ends the day and the week at midnight Central, not UTC', () => {
+    const late = at('2026-12-21T05:30:00Z'); // 11:30 PM Sunday in Omaha
+    expect(trainingWeek([late], [late], NOW, 4)).toMatchObject({ done: 0, last: 1 }); expect(trainingWeek([late + 3_600_000], [late + 3_600_000], NOW, 4)).toMatchObject({ done: 1, last: 0 });
+    expect(trainingWeek([late], [late], late, 4)).toMatchObject({ done: 1, today: { lesson: true, play: true } });
+  });
+  it('holds across a clock change', () => { const t = at('2026-11-01T18:00:00Z'); expect(trainingWeek([at('2026-10-26T14:00:00Z'), t], [at('2026-10-27T04:30:00Z'), t], t, 4)).toMatchObject({ done: 2 }); });
+});
+describe('academy content', () => {
+  const lessons = seed.paths.flatMap((p) => p.lessons);
+  it('has 22 courses and 61 lessons, each with two answerable questions', () => { expect(seed.paths).toHaveLength(22); expect(lessons).toHaveLength(61); for (const l of lessons) { expect(l.checks, l.id).toHaveLength(2); for (const q of l.checks) { expect(new Set(q.options).size, q.prompt).toBe(3); expect(q.options[q.answer]).toBeTruthy(); } } for (const p of seed.paths) for (const q of p.questions) expect(q.options[q.answer], q.prompt).toBeTruthy(); });
+  it('spreads the right answers around', () => { const n = [0, 0, 0]; for (const l of lessons) for (const q of l.checks) n[q.answer]++; for (const x of n) expect(x).toBeGreaterThan(25); });
+  it('draws every chart a lesson asks for, and uses all of them', () => { const used = new Set(lessons.flatMap((l) => [...l.body.matchAll(/^::chart (.+)$/gm)].map((m) => m[1]))); expect([...used].sort()).toEqual(Object.keys(CHARTS).sort()); });
+  it('carries the owner’s four corrections and no chapter numbers', () => {
+    const all = lessons.map((l) => l.body).join('\n'); expect(all).not.toMatch(/Chapter \d|Fewer than 5 inspections|more than 5 days|\[\$_|Use pen/); expect(all).toMatch(/Fewer than 4 inspections this week/); expect(all).toMatch(/No open deal goes more than 3 days without a touch/); expect(all).toMatch(/\$250 \(paid at completion\)/); expect(all).toMatch(/30–50 doors/);
   });
 });

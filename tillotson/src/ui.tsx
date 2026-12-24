@@ -1,4 +1,4 @@
-import { type ReactNode, type SVGProps, useEffect, useId, useRef, useState } from 'react';
+import { Fragment, type ReactNode, type SVGProps, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { STAGES, type ReportDetail } from '../shared/domain.ts';
 import { day } from './api.ts';
@@ -65,18 +65,19 @@ export function LineChart({ points, title, max = 100, format = String, xLabels, 
 }
 export const scorePoints = (r: { overall: number; createdAt: number; title: string }[]) => [...r].reverse().map((x, i) => ({ x: i, y: x.overall, label: x.title, note: day(x.createdAt) }));
 
-/** Lesson text. A small, safe subset of Markdown rendered as elements, never as HTML. */
-export function Markdown({ text }: { text: string }) {
+/** Lesson text. A small, safe subset of Markdown rendered as elements, never as HTML. `block` draws the lesson lines that start with `::`, such as charts and answer boxes. */
+export function Markdown({ text, block }: { text: string; block?: (kind: string, arg: string, rows: string[][]) => ReactNode }) {
   const inline = (s: string): ReactNode[] => s.split(/(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|_[^_\s][^_]*_(?!\w)|`[^`]+`)/g).map((p, i) => (/^\*\*.+\*\*$/.test(p) ? <strong key={i}>{p.slice(2, -2)}</strong> : /^(\*.+\*|_.+_)$/.test(p) ? <em key={i}>{p.slice(1, -1)}</em> : /^`.+`$/.test(p) ? <code key={i}>{p.slice(1, -1)}</code> : p));
   const cells = (l: string) => l.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map((x) => x.trim()); const out: ReactNode[] = []; const L = text.replace(/\r/g, '').split('\n'); let i = 0, k = 0;
   while (i < L.length) {
     const l = L[i]; if (!l.trim()) { i++; continue; } const h = l.match(/^(#{1,4}) (.+)/);
     if (h) { const T = (h[1].length <= 2 ? 'h3' : 'h4') as 'h3'; out.push(<T key={k++}>{inline(h[2])}</T>); i++; }
+    else if (l.startsWith('::')) { const m = l.match(/^::(\w+) ?(.*)$/); const rows: string[][] = []; i++; if (m?.[1] === 'grid') while (i < L.length && /^\s*\|/.test(L[i])) { if (!/^[\s|:-]+$/.test(L[i]) || !/-/.test(L[i])) rows.push(cells(L[i])); i++; } if (m && block) out.push(<Fragment key={k++}>{block(m[1], m[2].trim(), rows)}</Fragment>); }
     else if (/^-{3,}$/.test(l.trim())) { out.push(<hr key={k++} />); i++; }
     else if (/^\s*>/.test(l)) { const b: string[] = []; while (i < L.length && /^\s*>/.test(L[i])) b.push(L[i++].replace(/^\s*> ?/, '')); out.push(<blockquote key={k++}><Markdown text={b.join('\n')} /></blockquote>); }
     else if (/^\s*\|/.test(l)) { const rows: string[][] = []; while (i < L.length && /^\s*\|/.test(L[i])) { if (!/^[\s|:-]+$/.test(L[i])) rows.push(cells(L[i])); i++; } out.push(<div className="scroll" tabIndex={0} key={k++}><table><thead><tr>{rows[0]?.map((c, j) => <th key={j}>{inline(c)}</th>)}</tr></thead><tbody>{rows.slice(1).map((r, j) => <tr key={j}>{r.map((c, m) => <td key={m}>{inline(c)}</td>)}</tr>)}</tbody></table></div>); }
     else if (/^\s*([-*]|\d+[.)]) /.test(l)) { const ol = /^\s*\d/.test(l), items: string[] = []; while (i < L.length && (/^\s*([-*]|\d+[.)]) /.test(L[i]) || (/^\s{2,}\S/.test(L[i]) && items.length))) { if (/^\s*([-*]|\d+[.)]) /.test(L[i])) items.push(L[i].replace(/^\s*([-*]|\d+[.)]) /, '')); else items[items.length - 1] += ' ' + L[i].trim(); i++; } const T = ol ? 'ol' : 'ul'; out.push(<T key={k++}>{items.map((x, j) => <li key={j}>{inline(x)}</li>)}</T>); }
-    else { const b = [l]; i++; while (i < L.length && L[i].trim() && !/^(#{1,4} |\s*>|\s*\||\s*[-*] |\s*\d+[.)] )/.test(L[i])) b.push(L[i++]); out.push(<p key={k++}>{b.flatMap((x, j) => (j ? [<br key={`b${j}`} />, ...inline(x)] : inline(x)))}</p>); }
+    else { const b = [l]; i++; while (i < L.length && L[i].trim() && !/^(::|#{1,4} |\s*>|\s*\||\s*[-*] |\s*\d+[.)] )/.test(L[i])) b.push(L[i++]); out.push(<p key={k++}>{b.flatMap((x, j) => (j ? [<br key={`b${j}`} />, ...inline(x)] : inline(x)))}</p>); }
   }
   return <>{out}</>;
 }

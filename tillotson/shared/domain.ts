@@ -83,6 +83,8 @@ export interface AssignmentView {
 
 export interface DrillView { id: string; title: string; tag: string; play: string; says: string[]; framework: string; steps: string[]; checks: number; live: number | null; mastered: 'live' | 'typed' | null }
 export interface DrillResult { steps: { label: string; done: boolean; quote: string; note: string }[]; flags: { quote: string; text: string }[]; stronger: string; passed: boolean }
+/** One lesson plus one scored role-play on the same date is a training day. `last` is the week before. */
+export interface TrainingWeek { goal: number; done: number; last: number; today: { lesson: boolean; play: boolean }; days: { date: string; lesson: boolean; play: boolean; when: 'past' | 'today' | 'ahead' }[] }
 /** Readiness: 40% certifications, 20% objections mastered, 40% average of the last five scored practices. */
 export interface Readiness { score: number; tier: string; certified: number; courses: number; mastered: number; objections: number; practiceAvg: number | null; practices: number; openAssignments: number }
 export const readinessOf = (r: Omit<Readiness, 'score' | 'tier'>): Readiness => { const part = (a: number, b: number) => (b ? a / b : 0); const score = Math.round(part(r.certified, r.courses) * 40 + part(r.mastered, r.objections) * 20 + ((r.practiceAvg ?? 0) / 100) * 40); return { ...r, score, tier: score >= 80 ? 'Field ready' : score >= 55 ? 'Solid' : score >= 25 ? 'Developing' : 'Onboarding' }; };

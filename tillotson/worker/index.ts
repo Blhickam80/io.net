@@ -7,6 +7,7 @@ import { auth, authenticate } from './routes/auth.ts';
 import { practice } from './routes/practice.ts';
 import { progress } from './routes/progress.ts';
 import { academy } from './routes/academy.ts';
+import { drills } from './routes/drills.ts';
 import { team } from './routes/team.ts';
 import { admin } from './routes/admin.ts';
 
@@ -26,6 +27,7 @@ app.use('/api/*', authenticate);
 app.route('/api/practice', practice);
 app.route('/api/progress', progress);
 app.route('/api/academy', academy);
+app.route('/api/drills', drills);
 app.route('/api/team', team);
 app.route('/api/admin', admin);
 app.all('/api/*', () => { throw new HttpError(404, 'Not found.'); });

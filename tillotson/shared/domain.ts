@@ -80,3 +80,9 @@ export interface AssignmentView {
   id: string; title: string; instructions: string; why: string; minutes: number; status: 'open' | 'done'; source: 'auto' | 'manager' | 'academy';
   passScore: number; baseline: number | null; best: number | null; attempts: number; seconds: number; dueAt: number | null; createdAt: number; completedAt: number | null; assignedBy: string | null; reportId: string | null;
 }
+
+export interface DrillView { id: string; title: string; tag: string; play: string; says: string[]; framework: string; steps: string[]; checks: number; live: number | null; mastered: 'live' | 'typed' | null }
+export interface DrillResult { steps: { label: string; done: boolean; quote: string; note: string }[]; flags: { quote: string; text: string }[]; stronger: string; passed: boolean }
+/** Readiness: 40% certifications, 20% objections mastered, 40% average of the last five scored practices. */
+export interface Readiness { score: number; tier: string; certified: number; courses: number; mastered: number; objections: number; practiceAvg: number | null; practices: number; openAssignments: number }
+export const readinessOf = (r: Omit<Readiness, 'score' | 'tier'>): Readiness => { const part = (a: number, b: number) => (b ? a / b : 0); const score = Math.round(part(r.certified, r.courses) * 40 + part(r.mastered, r.objections) * 20 + ((r.practiceAvg ?? 0) / 100) * 40); return { ...r, score, tier: score >= 80 ? 'Field ready' : score >= 55 ? 'Solid' : score >= 25 ? 'Developing' : 'Onboarding' }; };

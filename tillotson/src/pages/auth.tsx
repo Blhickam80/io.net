@@ -2,10 +2,10 @@ import { type FormEvent, type ReactNode, useState } from 'react';
 import { useLocation } from 'wouter';
 import { ROLE_LABEL } from '../../shared/domain.ts';
 import { api, useAction, useLoad } from '../api.ts';
-import { Wordmark, useMe } from '../app.tsx';
+import { Logo, useMe } from '../app.tsx';
 import { Dialog, Err, Field, Loading } from '../ui.tsx';
 
-const Gate = ({ title, children }: { title: string; children: ReactNode }) => <main className="gate"><section className="gateart" aria-hidden="true"><Wordmark light /><svg viewBox="0 0 400 220"><path d="M10 196 200 40l190 156" /></svg><p>Walk in ready.</p></section><section className="gateform"><div className="gm"><Wordmark /></div><h1>{title}</h1>{children}</section></main>;
+const Gate = ({ title, children }: { title: string; children: ReactNode }) => <main className="gate"><section className="gateart" aria-hidden="true"><Logo /><div><p>Walk in ready.</p><span>Est. 1987 · 100% Employee-Owned</span></div></section><section className="gateform"><div className="gm"><Logo /></div><h1>{title}</h1>{children}</section></main>;
 const val = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); return Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>; };
 const Pw = ({ label = 'Password', name = 'password', fresh }: { label?: string; name?: string; fresh?: boolean }) => <Field label={label} hint={fresh ? 'At least 12 characters. A short sentence works well.' : undefined}>{(id) => <input id={id} name={name} type="password" required minLength={fresh ? 12 : 1} autoComplete={fresh ? 'new-password' : 'current-password'} />}</Field>;
 

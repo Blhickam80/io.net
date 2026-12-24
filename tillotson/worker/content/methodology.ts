@@ -127,10 +127,10 @@ FORM: Family, Occupation, Recreation, Motivation. DOME: the neighborhood system 
 /** Items the brief names whose full content was not in the material provided. Shown to administrators. */
 export const OPEN_CONTENT_GAPS = [
   'The seven appointment stages. The playbook teaches 4 Acts and 2 Breaks, so the app maps the seven stages onto them.',
-  'The approved list of the Eight Key Factors.',
+  'The Eight Key Factors. The 7-Step & 10-Beat Guide shows the list from your layout file. Confirm the wording, then upload it here so scoring and Ask the playbook can use it.',
   'The Four Commitments, word for word.',
-  'The 7 Doors of Follow-Up.',
-  'SAT demonstration steps, as Tillotson teaches them.',
+  'The 7 Doors of Follow-Up, by name. The Guide shows the playbook’s Day 1, 3, 5 and 7+ cadence.',
+  'SAT demonstration steps, as Tillotson teaches them. The Guide has the name only: Show, Ask, Tell.',
   'EZ Pay: the interest rate after the 12 months, and any fees.',
   'GAF certification level and warranty options, review count and roofs completed (blank in the playbook).',
 ];

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CATEGORIES, type Difficulty } from '../shared/domain.ts';
+import { CATEGORIES, type Difficulty, readinessOf } from '../shared/domain.ts';
+import { DRILLS } from '../worker/content/drills.ts';
+import { settle } from '../worker/engines/drills.ts';
 import { CRITERIA, CRITERION, criteriaFor } from '../worker/content/methodology.ts';
 import { EXERCISES, EXERCISE } from '../worker/content/exercises.ts';
 import { SCENARIOS } from '../worker/content/scenarios.ts';
@@ -107,4 +109,20 @@ describe('access', () => {
   it('lets leaders look but not assign', () => { expect(can.view(u('leader', 'l', null), rep)).toBe(true); expect(can.assign(u('leader', 'l', null), rep)).toBe(false); });
   it('stores passwords as salted hashes', async () => { const h = await hashPassword('correct horse battery'); expect(h).not.toContain('correct'); expect(await checkPassword('correct horse battery', h)).toBe(true); expect(await checkPassword('wrong', h)).toBe(false); expect(await checkPassword('x', null)).toBe(false); });
   it('flags reps by plain rules', () => { const t = Date.now(); expect(flagsFor({ lastPractice: t, overdue: 0, recent: 70, earlier: 72 }, t)).toEqual([]); expect(flagsFor({ lastPractice: t - 9 * 86_400_000, overdue: 1, recent: 60, earlier: 72 }, t)).toHaveLength(3); });
+});
+
+describe('objection drills', () => {
+  it('has one drill for every built-in objection, with four steps and three wordings', () => {
+    const ids = SCENARIOS.filter((s) => s.kind === 'objection').map((s) => s.id); expect(Object.keys(DRILLS).sort()).toEqual([...ids].sort());
+    for (const d of Object.values(DRILLS)) { expect(d.steps).toHaveLength(4); expect(d.says).toHaveLength(3); }
+  });
+  it('ignores steps and flags whose quotes are not in the answer', () => {
+    const g = DRILLS.price_high, said = 'Fair enough. What were you expecting it to cost?'; const step = (quote: string) => ({ done: true, quote, note: 'ok' });
+    const r = settle(g, said, { steps: [step('What were you expecting'), step('you told me about the leak'), step(''), step('Fair')], flags: [{ quote: 'I can knock off two thousand', text: 'x' }], stronger: 'x' });
+    expect(r.steps.map((s) => s.done)).toEqual([true, false, false, false]); expect(r.flags).toEqual([]); expect(r.passed).toBe(false);
+  });
+  it('weighs readiness 40 / 20 / 40', () => {
+    const r = { certified: 0, courses: 16, mastered: 0, objections: 12, practiceAvg: null, practices: 0, openAssignments: 0 }; expect(readinessOf(r)).toMatchObject({ score: 0, tier: 'Onboarding' });
+    expect(readinessOf({ ...r, certified: 16, mastered: 12, practiceAvg: 100 })).toMatchObject({ score: 100, tier: 'Field ready' }); expect(readinessOf({ ...r, certified: 8, mastered: 6, practiceAvg: 50 }).score).toBe(50);
+  });
 });

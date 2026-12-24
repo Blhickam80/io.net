@@ -25,15 +25,21 @@ Still to learn from people: how it holds up with real microphones, speakerphone 
 | 3. Scoring | Seven weighted categories, quote checks, report, rewrites | Agreement with human coaches |
 | 4. Assignments | 22 exercises, automatic pick, tries, time, best score, manager assignments | |
 | 5. Academy | 16 courses, 35 lessons, 40 questions, certifications, video links | Videos: none included. A direct link can be added to any lesson |
+| 5b. Drills and guide | 12 objection drills with typed answers checked by AI, a one-page process guide with a package builder, a 5-minute timer | |
 | 6. Dashboards and admin | Rep, team, company, people, scenarios, documents, courses, settings, cost, activity | Email and reminders. No CRM link, so no real sales figures |
 
 Photos in the practice inspection are written descriptions, not pictures. Vocal tone is not scored.
+
+## Readiness score
+
+40% certifications, 20% objections mastered, 40% average of the last five scored practices. An objection is mastered by a live score at or above the passing score, or by a typed answer that hits every step with no red flags. Reps cannot mark their own.
 
 ## Missing content
 
 The app says these are missing instead of guessing. They are listed under Admin, Knowledge.
 
-- The Eight Key Factors, the Four Commitments, the 7 Doors of Follow-Up, and SAT steps. The brief names them. The playbook does not contain them
+- The wording of the Four Commitments, the names of the 7 Doors of Follow-Up (the guide shows the Day 1, 3, 5 and 7+ cadence instead), and the SAT steps
+- The Eight Key Factors are shown in the guide as the owner supplied them. Scoring and Ask the Playbook do not use them yet
 - The EZ Pay interest rate after 12 months, and any fees. The rest is set: 0% for 12 months, and interest on the whole amount, back to the first day, if it is not paid in full by then
 - GAF certification level and warranty options, review count and roofs completed. The workmanship warranty is set: 10 years
 

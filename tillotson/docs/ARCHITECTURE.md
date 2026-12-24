@@ -27,7 +27,7 @@ mic, speaker     <--words, voice--         -->  Deepgram    speech to text, text
 - **A sale has to be earned in code.** The homeowner may agree only when trust, value and open concerns clear a bar that rises with difficulty.
 - **Outcome and execution are separate.** The outcome never enters the score.
 - **Ratings need proof.** A rating above Weak with no matching quote from the rep is lowered. Follow-up can count the written card. Restraint and talk time are exceptions, and talk time is measured.
-- **Voice is speech to text, then Claude, then speech.** It costs less than a speech-to-speech model and lets the app control the homeowner's mood each turn. The price is a short wait after each turn. Streaming recognition is the next step if that wait feels long.
+- **Voice is speech to text, then Claude, then speech.** It costs less than a speech-to-speech model and lets the app control the homeowner's mood each turn. The price is a short wait after each turn. To keep it short, the homeowner runs on a faster model than scoring does, speech plays as it is generated, and recognition starts during the pause that ends a turn. Streaming recognition is the next step if the wait still feels long.
 - **Audio is never stored.** Text is.
 - **Keys stay on the server.** The browser never gets a provider key or the hidden profile.
 

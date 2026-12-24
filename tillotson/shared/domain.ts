@@ -47,7 +47,7 @@ export interface Briefing { name: string; address: string; leadSource: string; a
 export interface RoofPhoto { id: string; title: string; note: string; severity: 'healthy' | 'problem' | 'serious' }
 export interface FieldNotes { roofAge: string; squares: number; findings: string[]; photos: RoofPhoto[] }
 /** Facts a rep may state in practice. Null means the company has not supplied it. */
-export interface Terms { ezPay: string | null; workmanshipYears: number | null }
+export interface Terms { ezPay: string | null; ezPayAfter: string | null; workmanshipYears: number | null }
 export interface PackageOption { tier: 'Best' | 'Better' | 'Good'; contents: string; price: number; monthly: number | null }
 
 export interface TurnView { seq: number; speaker: 'rep' | 'homeowner' | 'event'; text: string; cutOff: boolean }

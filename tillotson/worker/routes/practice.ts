@@ -28,8 +28,8 @@ async function ownSim(c: Ctx): Promise<SimRow> {
 const turnsOf = async (db: D1Database, simId: string) => (await db.prepare('SELECT seq, speaker, text, cut_off, analysis FROM turns WHERE sim_id = ? ORDER BY seq').bind(simId).all<TurnRow>()).results;
 const timeLimit = (s: SimRow, p: StoredPersona) => (p.exerciseId && (s.mode === 'drill' || s.mode === 'delivery') ? EXERCISE[p.exerciseId].minutes * 60 : null);
 
-export const termsOf = (s: Settings): Terms => ({ ezPay: s.ezPay.months && s.ezPay.aprPercent !== null ? `${s.ezPay.aprPercent}% for ${s.ezPay.months} months` : null, workmanshipYears: s.company.workmanshipYears });
-export function monthly(price: number, ez: Settings['ezPay']): number | null {
+export const termsOf = (s: Settings): Terms => ({ ezPay: s.ezPay.months && s.ezPay.aprPercent !== null ? `${s.ezPay.aprPercent}% for ${s.ezPay.months} months` : null, ezPayAfter: s.ezPay.after || null, workmanshipYears: s.company.workmanshipYears });
+export function monthly(price: number, ez: Pick<Settings['ezPay'], 'months' | 'aprPercent'>): number | null {
   if (!ez.months || ez.aprPercent === null) return null; const r = ez.aprPercent / 1200;
   return Math.round(r === 0 ? price / ez.months : (price * r) / (1 - (1 + r) ** -ez.months));
 }

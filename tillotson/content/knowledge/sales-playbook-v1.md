@@ -496,7 +496,7 @@ Once they say yes to what they want, the only question left is how to pay for it
 ## Question 6: How do I pay for it? EZ Pay Options
 
 - Offer EZ Pay to every homeowner, every time. Don't guess who needs it. A nice car in the driveway tells you nothing about someone's cash flow.
-- Know your monthly numbers without a calculator. Current EZ Pay terms: 0% for 12 months, with approval. Quick math: the price divided by 12 pays it off within the 12 months, so $18,000 is $1,500 a month. [Sales Director to confirm what happens to any balance left after 12 months.]
+- Know your monthly numbers without a calculator. Current EZ Pay terms: 0% for 12 months, with approval. Quick math: the price divided by 12 pays it off within the 12 months, so $18,000 is $1,500 a month. Interest starts on any balance left after the 12 months, so say that up front. [Sales Director to fill in the rate, and whether it reaches back to the first day.]
 - Say EZ Pay Options or payment options. Never "financing."
 
 ## Act 4: The Close

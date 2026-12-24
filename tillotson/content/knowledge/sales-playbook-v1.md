@@ -932,8 +932,9 @@ Your best salespeople may already live on the street: happy customers who talk a
 
 | Reward | Amount |
 |---|---|
-| Referral that turns into an inspection, or a social / Nextdoor post about us | $250 |
-| Referral that becomes a completed roof replacement | $250 (paid at completion) |
+| Referral that becomes a completed roof replacement | $250 total (paid at completion) |
+
+One reward per referral. An inspection on its own doesn't pay.
 
 > **SAY IT LIKE THIS**
 > "So glad you're happy with the roof. A lot of our work comes from people like you telling a neighbor. We actually have a referral program that thanks you for it. Can I tell you how it works?"

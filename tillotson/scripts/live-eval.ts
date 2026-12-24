@@ -16,7 +16,7 @@ import { cleanSpeech, liveDirective, systemPrompt } from '../worker/engines/home
 import { createLlm, type Usage } from '../worker/engines/llm.ts';
 import { buildPersona } from '../worker/engines/persona.ts';
 import { applyRead, initialState } from '../worker/engines/state.ts';
-import { toMessages } from '../worker/routes/practice.ts';
+import { termsOf, toMessages } from '../worker/routes/practice.ts';
 
 if (!process.env.ANTHROPIC_API_KEY) { console.error('Set ANTHROPIC_API_KEY first.'); process.exit(1); }
 const llm = createLlm(process.env), S = DEFAULTS, OUT = process.env.OUT ?? 'eval-output';
@@ -34,7 +34,7 @@ async function run(kind: Kind, d: Difficulty, scenarioId: string, seed: number) 
   let st = initialState(p, d, 'objection');
   const turns: EvalTurn[] = [{ seq: 1, speaker: 'homeowner', text: opener }], waits: number[] = [], problems: string[] = [];
   const price = p.prices.better.toLocaleString('en-US');
-  const system = systemPrompt(p, d, { mode: 'objection', setup: `${sc.setup} The price you were shown is $${price}.`, behaviorNotes: '', ezPayTerms: false });
+  const system = systemPrompt(p, d, { mode: 'objection', setup: `${sc.setup} The price you were shown is $${price}.`, behaviorNotes: '', terms: termsOf(S) });
   for (let i = 0; i < TURNS && st.outcome !== 'walked' && st.outcome !== 'signed'; i++) {
     const r = await llm.stream({
       model: S.models.homeowner, effort: 'low', maxTokens: 3000,
@@ -54,7 +54,7 @@ async function run(kind: Kind, d: Difficulty, scenarioId: string, seed: number) 
     add(x.usage); st = applyRead(st, x.read, d, p.hidden.length);
   }
   const criteria = criteriaFor('objection', sc.isMoney);
-  const e = await evaluate(llm, { model: S.models.evaluator, effort: effortOf(S.models.evaluatorEffort), criteria, mode: 'objection', input: evaluatorInput({ title: sc.title, difficulty: d, persona: p, state: st, turns, followupNote: null, reference: '', ezPayTerms: false }) });
+  const e = await evaluate(llm, { model: S.models.evaluator, effort: effortOf(S.models.evaluatorEffort), criteria, mode: 'objection', input: evaluatorInput({ title: sc.title, difficulty: d, persona: p, state: st, turns, followupNote: null, reference: '', terms: termsOf(S) }) });
   add(e.usage);
   const { overall, detail } = buildReport({ criteria, evaluation: e.evaluation, turns, state: st, weights: S.weights, mode: 'objection', followupNote: null, title: sc.title, seconds: 0, curve: [], persona: p, model: S.models.evaluator });
   writeFileSync(`${OUT}/${scenarioId}-${d}-${kind}.md`, `# ${sc.title}, ${d}, ${kind} rep: ${overall}\n\nOutcome: ${st.outcome ?? 'none'}. Trust ${st.trust}, value ${st.value}. ${p.archetypeLabel}\n\n${turns.map((t) => `**${t.speaker}:** ${t.text}`).join('\n\n')}\n\n## Review\n${detail.summary}\n\n${detail.criteria.map((c) => `- ${c.label}: ${c.rating ?? 'n/a'}. ${c.note}`).join('\n')}\n`);

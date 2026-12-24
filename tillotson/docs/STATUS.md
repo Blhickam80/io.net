@@ -33,10 +33,10 @@ Photos in the practice inspection are written descriptions, not pictures. Vocal 
 
 The app says these are missing instead of guessing. They are listed under Admin, Knowledge.
 
-- The Elevated Roofing Experience playbook v2 (built from v1.0, which uses four acts instead of seven stages)
-- The Eight Key Factors, the Four Commitments, the 7 Doors of Follow-Up, and SAT steps
-- EZ Pay terms, workmanship warranty length, GAF certification level, review and roof counts
+- The Eight Key Factors, the Four Commitments, the 7 Doors of Follow-Up, and SAT steps. The brief names them. The playbook does not contain them
+- EZ Pay after the 12 months end, and any fees. EZ Pay itself is set: 0% for 12 months
+- GAF certification level and warranty options, review count and roofs completed. The workmanship warranty is set: 10 years
+
+The playbook in the app is the current one, *The Elevated Roofing Experience*. Its cover says Version 1.0. It teaches 4 Acts and 2 Breaks, and the app maps the brief's seven stages onto them.
 
 The truck cheat sheet is held as a draft because it disagrees with the playbook on the $31,871 price anchor, photo count and manufacturers.
-
-After v2 is approved in Admin, scoring and answers can use it. The criteria and lessons written from v1.0 still need a review against it.

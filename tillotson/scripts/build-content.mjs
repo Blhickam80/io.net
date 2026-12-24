@@ -11,8 +11,8 @@ const out = paths.map((p, sort) => ({ id: p.id, title: p.title, summary: p.summa
   questions: p.q.map(([prompt, options, answer, why], i) => ({ id: `${p.id}-q${i + 1}`, sort: i, prompt, options, answer, why })) }));
 if (missing.length) { console.error('Missing playbook sections:\n' + missing.join('\n')); process.exit(1); }
 const documents = [
-  { id: 'playbook-v1', title: 'Tillotson Sales Playbook v1.0', kind: 'training', status: 'approved', note: 'Replace with v2 when available.', body: book },
-  { id: 'truck-cheat-sheet', title: 'Residential Sales Truck Cheat Sheet', kind: 'training', status: 'draft', note: 'Held as a draft. It conflicts with playbook v1.0: a fixed $31,871 price anchor (the playbook forbids inflating the Cost vs. Value number), 40+ photos instead of 60–80, and warranties from GAF, OC and CertainTeed instead of GAF only.', body: read('content/knowledge/truck-cheat-sheet.md') },
+  { id: 'playbook-v1', title: 'Tillotson Sales Playbook: The Elevated Roofing Experience', kind: 'training', status: 'approved', note: 'The current playbook. Its cover says Version 1.0.', body: book },
+  { id: 'truck-cheat-sheet', title: 'Residential Sales Truck Cheat Sheet', kind: 'training', status: 'draft', note: 'Held as a draft. It conflicts with the playbook: a fixed $31,871 price anchor (the playbook forbids inflating the Cost vs. Value number), 40+ photos instead of 60–80, and warranties from GAF, OC and CertainTeed instead of GAF only.', body: read('content/knowledge/truck-cheat-sheet.md') },
   { id: 'mindset-workbook', title: 'Mindset & Goals Workbook', kind: 'training', status: 'approved', note: '', body: read('content/knowledge/mindset-goals-workbook.md') },
 ];
 fs.writeFileSync(new URL('worker/content/seed.json', root), JSON.stringify({ paths: out, documents }));

@@ -7,12 +7,12 @@ import { ARCHETYPES, buildPersona } from '../worker/engines/persona.ts';
 import { applyRead, initialState, readyToBuy, type DirectorRead, type Signal, type SimState } from '../worker/engines/state.ts';
 import { pieces } from '../worker/engines/voice.ts';
 import { cleanSpeech, liveDirective, systemPrompt, takeSentences } from '../worker/engines/homeowner.ts';
-import { buildReport, evaluatorSystem, score, verifyQuote, type Evaluation, type EvalTurn } from '../worker/engines/evaluation.ts';
+import { evaluatorInput, buildReport, evaluatorSystem, score, verifyQuote, type Evaluation, type EvalTurn } from '../worker/engines/evaluation.ts';
 import { pickExercise } from '../worker/engines/coaching.ts';
 import { chunk, toMatch } from '../worker/engines/knowledge.ts';
 import { DEFAULTS, SettingsSchema, can, checkPassword, hashPassword, type User } from '../worker/core.ts';
 import { flagsFor } from '../worker/routes/team.ts';
-import { monthly, toMessages } from '../worker/routes/practice.ts';
+import { monthly, termsOf, toMessages } from '../worker/routes/practice.ts';
 
 const LEVELS: Difficulty[] = ['beginner', 'intermediate', 'advanced'];
 const read = (signals: Signal[], over: Partial<DirectorRead> = {}): DirectorRead => ({ signals, stage: 'close', factsRevealed: [], objectionsRaised: [], objectionsResolved: [], priceStated: false, homeownerAgreedToSign: false, homeownerEndedVisit: false, datedNextStep: false, ...over });
@@ -57,8 +57,9 @@ describe('homeowner speech', () => {
     const src = Uint8Array.from({ length: 50_001 }, (_, i) => i % 251); const st = new ReadableStream<Uint8Array>({ start(c) { for (let i = 0; i < src.length; i += 777) c.enqueue(src.slice(i, i + 777)); c.close(); } });
     const got: number[] = [], sizes: number[] = []; for await (const x of pieces(st)) { sizes.push(x.length); got.push(...x); } expect(sizes.every((n) => n % 2 === 0)).toBe(true); expect(sizes[0]).toBeLessThan(6000); expect(got).toEqual([...src.slice(0, 50_000)]);
   });
-  it('does not press for a monthly figure the rep has no way to give', () => { const p = buildPersona(5, 'beginner'), o = { mode: 'objection', setup: 's', behaviorNotes: '' }; expect(systemPrompt(p, 'beginner', { ...o, ezPayTerms: false })).toContain('cannot give you the exact figure'); expect(systemPrompt(p, 'beginner', { ...o, ezPayTerms: true })).not.toContain('cannot give you the exact figure'); });
-  it('builds different rules for each difficulty', () => { const p = buildPersona(5, 'beginner'); expect(new Set(LEVELS.map((d) => systemPrompt(p, d, { mode: 'objection', setup: 's', behaviorNotes: '', ezPayTerms: true }))).size).toBe(3); });
+  it('does not press for a monthly figure the rep has no way to give', () => { const p = buildPersona(5, 'beginner'), o = { mode: 'objection', setup: 's', behaviorNotes: '' }; expect(systemPrompt(p, 'beginner', { ...o, terms: { ezPay: null, workmanshipYears: null } })).toContain('cannot give you the exact figure'); expect(systemPrompt(p, 'beginner', { ...o, terms: { ezPay: '0% for 12 months', workmanshipYears: 10 } })).not.toContain('cannot give you the exact figure'); });
+  it('tells scoring exactly which terms are approved', () => { const p = buildPersona(5, 'beginner'), o = { title: 't', difficulty: 'beginner', persona: p, state: initialState(p, 'beginner', 'objection'), turns: [], followupNote: null, reference: '' }; const on = evaluatorInput({ ...o, terms: termsOf(DEFAULTS) }), off = evaluatorInput({ ...o, terms: { ezPay: null, workmanshipYears: null } }); expect(on).toContain('0% for 12 months'); expect(on).toContain('warranty is 10 years'); expect(on).not.toContain('No approved EZ Pay'); expect(off).toContain('No approved EZ Pay'); expect(off).not.toContain('10 years'); });
+  it('builds different rules for each difficulty', () => { const p = buildPersona(5, 'beginner'); expect(new Set(LEVELS.map((d) => systemPrompt(p, d, { mode: 'objection', setup: 's', behaviorNotes: '', terms: { ezPay: '0% for 12 months', workmanshipYears: 10 } }))).size).toBe(3); });
   it('keeps user and assistant turns alternating', () => { const m = toMessages([{ speaker: 'homeowner', text: 'a' }, { speaker: 'rep', text: 'b' }, { speaker: 'event', text: 'c' }, { speaker: 'rep', text: 'd' }, { speaker: 'homeowner', text: 'e' }]); expect(m.map((x) => x.role)).toEqual(['user', 'assistant', 'user', 'assistant']); expect(m[2].content).toBe('b\n[c]\nd'); });
 });
 

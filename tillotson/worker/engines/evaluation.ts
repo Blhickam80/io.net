@@ -4,7 +4,7 @@
  * the transcript, applies caps, and does all arithmetic.
  */
 import { z } from 'zod';
-import { CATEGORIES, REASONS, STAGES, type CategoryId, type CriterionResult, type ReportDetail } from '../../shared/domain.ts';
+import { CATEGORIES, REASONS, STAGES, type CategoryId, type CriterionResult, type ReportDetail, type Terms } from '../../shared/domain.ts';
 import { CONCEPTS, CRITERION, REASON_GUIDE, SEAL_STEPS, STAGE_GUIDE, type Criterion } from '../content/methodology.ts';
 import type { Persona } from './persona.ts';
 import type { SimState } from './state.ts';
@@ -64,10 +64,10 @@ Seal the Deal steps for money objections, in order: ${SEAL_STEPS.map((s, i) => `
 ${criteria.map((c) => `- ${c.id} [${c.label}]: ${c.good}`).join('\n')}`;
 }
 
-export function evaluatorInput(o: { title: string; difficulty: string; persona: Persona; state: SimState; turns: EvalTurn[]; followupNote: string | null; reference: string; instructions?: string; ezPayTerms: boolean }): string {
+export function evaluatorInput(o: { title: string; difficulty: string; persona: Persona; state: SimState; turns: EvalTurn[]; followupNote: string | null; reference: string; instructions?: string; terms: Terms }): string {
   return `Exercise: ${o.title} (${o.difficulty} homeowner)
 ${o.instructions ? `The rep was asked to: ${o.instructions}\n` : ''}Outcome: ${o.state.outcome ?? 'ended by the rep with no decision'}
-${o.ezPayTerms ? '' : 'No approved EZ Pay terms were available, so the rep had no monthly figure to give. Offering EZ Pay and promising the exact payment and terms before signing is the complete, correct answer. Never mark the rep down for not giving a figure, total financing cost or rate, and do not suggest they should have.\n'}
+${o.terms.workmanshipYears ? `Approved fact the rep may state: Tillotson’s workmanship warranty is ${o.terms.workmanshipYears} years.\n` : ''}${o.terms.ezPay ? `Approved EZ Pay terms the rep may state: ${o.terms.ezPay}, with approval. The rep could see the monthly payment for each package. What happens to a balance left after that, and any fees, is not approved material: saying the homeowner will see the full terms in writing before signing is the correct answer. Flag a rep who states different terms, promises approval, or makes up what happens afterward. Never suggest wording that does.\n` : 'No approved EZ Pay terms were available, so the rep had no monthly figure to give. Offering EZ Pay and promising the exact payment and terms before signing is the complete, correct answer. Never mark the rep down for not giving a figure, total financing cost or rate, and do not suggest they should have.\n'}
 Homeowner’s private notes (the rep could not see these):
 - ${o.persona.archetypeLabel}. ${o.persona.decisionStyle}
 - Decides: ${o.persona.decisionMakers}

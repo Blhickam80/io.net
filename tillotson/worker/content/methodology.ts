@@ -3,9 +3,9 @@
  * assignment engine all read from here, and nothing else in the codebase defines the process.
  *
  * `source` records where each item came from, so gaps stay visible:
- *   playbook  = Tillotson Sales Playbook v1.0 (the version on the current site)
+ *   playbook  = Tillotson Sales Playbook: The Elevated Roofing Experience (the current book, marked Version 1.0)
  *   cheatsheet = Tillotson Residential Sales Truck Cheat Sheet
- *   brief     = named in the product brief only; needs the v2 playbook to confirm the detail
+ *   brief     = named in the product brief only; not in the playbook, so the detail is unconfirmed
  */
 import type { CategoryId, StageId } from '../../shared/domain.ts';
 
@@ -126,11 +126,11 @@ FORM: Family, Occupation, Recreation, Motivation. DOME: the neighborhood system 
 
 /** Items the brief names whose full content was not in the material provided. Shown to administrators. */
 export const OPEN_CONTENT_GAPS = [
-  'The Elevated Roofing Experience Sales Playbook v2. Only v1.0 was available, and v1.0 uses 4 Acts and 2 Breaks instead of the seven stages.',
+  'The seven appointment stages. The playbook teaches 4 Acts and 2 Breaks, so the app maps the seven stages onto them.',
   'The approved list of the Eight Key Factors.',
   'The Four Commitments, word for word.',
   'The 7 Doors of Follow-Up.',
   'SAT demonstration steps, as Tillotson teaches them.',
-  'EZ Pay terms and monthly figures.',
-  'Workmanship warranty length, GAF certification level, review count and roofs completed (blank in v1.0).',
+  'EZ Pay: what happens to a balance left after the 12 months, and any fees.',
+  'GAF certification level and warranty options, review count and roofs completed (blank in the playbook).',
 ];

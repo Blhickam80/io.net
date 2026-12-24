@@ -8,7 +8,7 @@ export const ReadSchema = z.object({
   signals: z.array(z.enum(SIGNAL_IDS)).describe('What the rep did in their latest turn. Only what clearly happened. Usually 0 to 3.'),
   stage: z.enum(['prep', 'discovery', 'inspection', 'halftime', 'walkthrough', 'close', 'followup']),
   factsRevealed: z.array(z.number().int()).describe('Numbers of private facts the homeowner disclosed in their latest reply'),
-  objectionsRaised: z.array(z.string()).describe('Concerns the homeowner voiced for the first time in the latest reply, a few words each. Leave out anything already on the open list in other words, simple requests, “not ready yet”, and wanting to see the exact monthly payment.'),
+  objectionsRaised: z.array(z.string()).describe('Concerns the homeowner voiced for the first time in the latest reply, a few words each. Leave out anything already on the open list in other words, simple requests, “not ready yet”, and wanting to see the exact monthly payment or the full terms.'),
   objectionsResolved: z.array(z.string()).describe('Copied exactly from the open concerns list, when the homeowner’s own words show it is settled, when they have accepted the rep’s answer and moved on, or when it repeats another concern on the list'),
   priceStated: z.boolean().describe('The rep has stated a project price in the latest turn'),
   homeownerAgreedToSign: z.boolean(), homeownerEndedVisit: z.boolean(),

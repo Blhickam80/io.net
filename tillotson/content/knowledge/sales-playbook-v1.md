@@ -18,7 +18,7 @@ We serve Kearney, Lincoln, Aurora and Omaha and the communities around them.
 | Google rating & review count | [___ stars, ___ reviews] |
 | GAF certification level | [______________] |
 | Roofs completed | [______________] |
-| Workmanship warranty | [______ years] |
+| Workmanship warranty | 10 years |
 
 ## Our mission
 
@@ -457,7 +457,7 @@ We install every layer from one manufacturer. That keeps the whole roof eligible
 A warranty is simply someone else agreeing to carry the risk if something goes wrong. Explain the two kinds in one breath:
 
 - Manufacturer coverage protects against defects in the materials. The level depends on the GAF system we register: [Sales Director to confirm current GAF warranty options and terms].
-- Tillotson workmanship coverage protects the installation itself: [__ years]. Most roof problems are install problems, which is why this one matters.
+- Tillotson workmanship coverage protects the installation itself for 10 years. Most roof problems are install problems, which is why this one matters.
 
 > **SAY IT LIKE THIS**
 > "When you bought your last phone, did you get a case or a protection plan? Most people do. We'll pay a good chunk of a phone's price to protect something we're going to replace in a couple of years. Your roof protects a home worth many times that for decades. That's why we make sure both the materials and the work are covered."
@@ -496,7 +496,7 @@ Once they say yes to what they want, the only question left is how to pay for it
 ## Question 6: How do I pay for it? EZ Pay Options
 
 - Offer EZ Pay to every homeowner, every time. Don't guess who needs it. A nice car in the driveway tells you nothing about someone's cash flow.
-- Know your monthly numbers without a calculator. Current EZ Pay terms and quick math: [Sales Director to fill in].
+- Know your monthly numbers without a calculator. Current EZ Pay terms: 0% for 12 months, with approval. Quick math: the price divided by 12 pays it off within the 12 months, so $18,000 is $1,500 a month. [Sales Director to confirm what happens to any balance left after 12 months.]
 - Say EZ Pay Options or payment options. Never "financing."
 
 ## Act 4: The Close

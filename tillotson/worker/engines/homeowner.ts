@@ -1,5 +1,5 @@
 /** Homeowner simulation engine: turns a hidden profile and live state into model instructions. */
-import type { Difficulty } from '../../shared/domain.ts';
+import type { Difficulty, Terms } from '../../shared/domain.ts';
 import type { Persona } from './persona.ts';
 import { readyToBuy, type SimState } from './state.ts';
 
@@ -10,7 +10,7 @@ const DIFFICULTY_RULES: Record<Difficulty, string> = {
 };
 
 /** Frozen for the whole simulation, so it caches and the homeowner's identity cannot drift. */
-export function systemPrompt(p: Persona, d: Difficulty, opts: { mode: string; setup: string; behaviorNotes: string; ezPayTerms: boolean }): string {
+export function systemPrompt(p: Persona, d: Difficulty, opts: { mode: string; setup: string; behaviorNotes: string; terms: Terms }): string {
   const first = p.name.split(' ')[0], partner = p.partner?.split(' ')[0];
   return `You are playing a homeowner in a spoken practice conversation with a residential roofing salesperson from Tillotson in Nebraska. This is retail, out-of-pocket roofing, not an insurance claim. The salesperson is training. They learn only if you behave like the real person described here, so stay that person for the entire conversation.
 
@@ -30,7 +30,7 @@ What would make you happy: ${p.motivation}
 Who decides: ${p.decisionMakers}
 Other companies: ${p.competition}
 Paying for it: ${p.finance}
-${opts.ezPayTerms ? '' : `If the rep offers monthly payments, they cannot give you the exact figure tonight. You may ask for it once. When they tell you that you will see the exact payment and terms before you sign anything, that is a fair answer: accept it, do not ask for the figure or the total cost again, and do not hold up your decision over it.\n`}
+${opts.terms.ezPay ? `If the rep offers monthly payments, their plan is ${opts.terms.ezPay}. You know nothing about it until they tell you, so never say the terms first. Weigh the payment they quote the way this household would: spreading it out helps, but a payment that size may still feel like a lot. You may ask once about fees or what happens after the plan ends. If they say you will see the full terms in writing before you sign, that is a fair answer: accept it and do not hold up your decision over it.\n` : `If the rep offers monthly payments, they cannot give you the exact figure tonight. You may ask for it once. When they tell you that you will see the exact payment and terms before you sign anything, that is a fair answer: accept it, do not ask for the figure or the total cost again, and do not hold up your decision over it.\n`}
 # What you keep to yourself
 These are private. Give one up only when the rep earns it with a good question on that topic or by following up after your first answer. Never list them. Never hint that there is something hidden.
 ${p.hidden.map((h, i) => `${i}. ${h}`).join('\n')}

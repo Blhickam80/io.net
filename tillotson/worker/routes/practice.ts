@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { type App, type Ctx, type Settings, HttpError, body, checkBudget, effortOf, getSettings, id, monthSpend, now, rateLimit, recordUsage, withinBudget } from '../core.ts';
-import type { Difficulty, Mode, PackageOption, ReportDetail, SimView, TurnView } from '../../shared/domain.ts';
+import type { Difficulty, Mode, PackageOption, ReportDetail, SimView, Terms, TurnView } from '../../shared/domain.ts';
 import { EXERCISE } from '../content/exercises.ts';
 import { criteriaFor, type Criterion } from '../content/methodology.ts';
 import { buildPersona, rng, type Persona } from '../engines/persona.ts';
@@ -28,7 +28,7 @@ async function ownSim(c: Ctx): Promise<SimRow> {
 const turnsOf = async (db: D1Database, simId: string) => (await db.prepare('SELECT seq, speaker, text, cut_off, analysis FROM turns WHERE sim_id = ? ORDER BY seq').bind(simId).all<TurnRow>()).results;
 const timeLimit = (s: SimRow, p: StoredPersona) => (p.exerciseId && (s.mode === 'drill' || s.mode === 'delivery') ? EXERCISE[p.exerciseId].minutes * 60 : null);
 
-const hasTerms = (s: Settings) => !!s.ezPay.months && s.ezPay.aprPercent !== null;
+export const termsOf = (s: Settings): Terms => ({ ezPay: s.ezPay.months && s.ezPay.aprPercent !== null ? `${s.ezPay.aprPercent}% for ${s.ezPay.months} months` : null, workmanshipYears: s.company.workmanshipYears });
 export function monthly(price: number, ez: Settings['ezPay']): number | null {
   if (!ez.months || ez.aprPercent === null) return null; const r = ez.aprPercent / 1200;
   return Math.round(r === 0 ? price / ez.months : (price * r) / (1 - (1 + r) ** -ez.months));
@@ -47,7 +47,7 @@ async function view(c: Ctx, s: SimRow, settings: Settings): Promise<SimView> {
     id: s.id, mode: s.mode, title: s.scenario_title, difficulty: s.difficulty, status: s.status, outcome: s.outcome, startedAt: s.started_at, gender: p.gender, assignmentId: s.assignment_id,
     briefing: { ...p.briefing, setup: s.mode === 'objection' ? 'You’ve finished the inspection and shown the photos. They’ve just seen the price for the Better package.' : undefined },
     stagesOpen: { inspected: st.inspected && s.mode === 'appointment', halftime: st.halftime && s.mode === 'appointment' },
-    fieldNotes: (s.mode === 'appointment' && st.inspected) || afterVisit ? p.fieldNotes : null, packages: (s.mode === 'appointment' && st.halftime) || afterVisit ? packages(p, settings) : null,
+    fieldNotes: (s.mode === 'appointment' && st.inspected) || afterVisit ? p.fieldNotes : null, packages: (s.mode === 'appointment' && st.halftime) || afterVisit ? packages(p, settings) : null, terms: termsOf(settings),
     turns: (await turnsOf(c.env.DB, s.id)).map((t) => ({ seq: t.seq, speaker: t.speaker, text: t.text, cutOff: !!t.cut_off })),
     timeLimit: timeLimit(s, p), instructions: ex?.instructions ?? null, monologueLimit: s.mode === 'delivery' ? 240 : MONOLOGUE_LIMIT[s.difficulty], voice: settings.voice === 'deepgram' && c.env.DEEPGRAM_API_KEY ? 'deepgram' : 'browser',
   };
@@ -173,7 +173,7 @@ export const practice = new Hono<App>()
         if (!llm) { await db.batch([...writes, insert({ ...rep, input: b.input, cut: rep.cut_off })]); send('done', { repSeq, seq: null }); return; }
 
         const voice = b.wantAudio && settings.voice === 'deepgram' ? createVoice(c.env) : null, voiceId = voiceFor(p.gender, p.voice);
-        const system = systemPrompt(p, sim.difficulty, { mode: sim.mode, setup: p.setup, behaviorNotes, ezPayTerms: hasTerms(settings) });
+        const system = systemPrompt(p, sim.difficulty, { mode: sim.mode, setup: p.setup, behaviorNotes, terms: termsOf(settings) });
         const messages: ChatMessage[] = [...toMessages([...turns, rep]), { role: 'system', content: liveDirective(st, sim.difficulty, !!b.cutOff) }];
         let buf = ''; const spoken: string[] = []; const audio: Promise<unknown>[] = []; let voiceDown = false;
         const say = (raw: string) => {
@@ -220,7 +220,7 @@ export const practice = new Hono<App>()
         if (repTurns < MIN_REP_TURNS[sim.mode]) { await db.prepare("UPDATE sims SET status = 'too_short' WHERE id = ?").bind(sim.id).run(); send('too_short', { need: MIN_REP_TURNS[sim.mode], had: repTurns }); return; }
         const ex = p.exerciseId ? EXERCISE[p.exerciseId] : null; const criteria: Criterion[] = ex ? exerciseCriteria(ex.focus) : criteriaFor(sim.mode, p.moneyIssue);
         const passages = await search(db, `${sim.scenario_title} ${criteria.map((x) => x.label).join(' ')}`, ['training', 'product', 'policy'], 7); const rubric = await approvedText(db, 'rubric', 5000);
-        const input = evaluatorInput({ title: sim.scenario_title, difficulty: sim.difficulty, persona: p, state: st, turns, followupNote: sim.followup_note, reference: [rubric, forPrompt(passages)].filter(Boolean).join('\n\n'), instructions: ex?.instructions, ezPayTerms: hasTerms(settings) });
+        const input = evaluatorInput({ title: sim.scenario_title, difficulty: sim.difficulty, persona: p, state: st, turns, followupNote: sim.followup_note, reference: [rubric, forPrompt(passages)].filter(Boolean).join('\n\n'), instructions: ex?.instructions, terms: termsOf(settings) });
         const { evaluation, usage } = await evaluate(llm, { model: settings.models.evaluator, effort: effortOf(settings.models.evaluatorEffort), criteria, mode: sim.mode, input }); await recordUsage(db, { userId: u.id, simId: sim.id, engine: 'evaluator', ...usage });
         const curve: ReportDetail['curve'] = rows.flatMap((t) => { if (!t.analysis) return []; const a = JSON.parse(t.analysis) as { trust: number; signals: (keyof typeof SIGNALS)[] }; const top = [...a.signals].sort((x, y) => Math.abs(SIGNALS[y].trust) - Math.abs(SIGNALS[x].trust))[0]; return [{ turn: t.seq, trust: a.trust, label: top ? `You ${SIGNALS[top].say.replace('the homeowner', 'them').replace('this homeowner', 'them')}` : '' }]; });
         const { detail, overall } = buildReport({ criteria, evaluation, turns, state: st, weights: settings.weights, mode: sim.mode, followupNote: sim.followup_note, title: sim.scenario_title, seconds: sim.seconds ?? 0, curve, persona: p, model: settings.models.evaluator });

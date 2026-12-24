@@ -79,13 +79,14 @@ export const SettingsSchema = z.object({
   assignments: z.object({ passScore: z.number().int().min(40).max(100), dueDays: z.number().int().min(1).max(30), maxOpen: z.number().int().min(1).max(10) }),
   certification: z.object({ quizPass: z.number().int().min(50).max(100) }),
   ezPay: z.object({ months: z.number().int().min(1).max(360).nullable(), aprPercent: z.number().min(0).max(40).nullable() }),
+  company: z.object({ workmanshipYears: z.number().int().min(1).max(100).nullable() }),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 export const DEFAULTS: Settings = {
   weights: Object.fromEntries(CATEGORIES.map((c) => [c.id, c.weight])) as Settings['weights'],
   // The homeowner answers aloud, so speed counts: Sonnet replies about twice as fast as Opus and stays in character.
   models: { homeowner: 'claude-sonnet-5-6', homeownerEffort: 'low', director: 'claude-opus-5-6', directorEffort: 'low', evaluator: 'claude-opus-5-6', evaluatorEffort: 'high', ask: 'claude-opus-5-6' },
-  voice: 'deepgram', budget: { monthlyUsd: 300, simsPerDay: 20 }, assignments: { passScore: 70, dueDays: 3, maxOpen: 3 }, certification: { quizPass: 80 }, ezPay: { months: null, aprPercent: null },
+  voice: 'deepgram', budget: { monthlyUsd: 300, simsPerDay: 20 }, assignments: { passScore: 70, dueDays: 3, maxOpen: 3 }, certification: { quizPass: 80 }, ezPay: { months: 12, aprPercent: 0 }, company: { workmanshipYears: 10 },
 };
 export async function getSettings(db: D1Database): Promise<Settings> {
   const r = await db.prepare('SELECT key, value FROM settings').all<{ key: string; value: string }>();

@@ -34,7 +34,7 @@ Photos in the practice inspection are written descriptions, not pictures. Vocal 
 The app says these are missing instead of guessing. They are listed under Admin, Knowledge.
 
 - The Eight Key Factors, the Four Commitments, the 7 Doors of Follow-Up, and SAT steps. The brief names them. The playbook does not contain them
-- The EZ Pay interest rate after 12 months, whether it reaches back to the first day, and any fees. The rest is set: 0% for 12 months, then interest starts on what is left
+- The EZ Pay interest rate after 12 months, and any fees. The rest is set: 0% for 12 months, and interest on the whole amount, back to the first day, if it is not paid in full by then
 - GAF certification level and warranty options, review count and roofs completed. The workmanship warranty is set: 10 years
 
 The playbook in the app is the current one, *The Elevated Roofing Experience*. Its cover says Version 1.0. It teaches 4 Acts and 2 Breaks, and the app maps the brief's seven stages onto them.

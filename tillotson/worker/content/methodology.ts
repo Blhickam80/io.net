@@ -131,6 +131,6 @@ export const OPEN_CONTENT_GAPS = [
   'The Four Commitments, word for word.',
   'The 7 Doors of Follow-Up.',
   'SAT demonstration steps, as Tillotson teaches them.',
-  'EZ Pay: the interest rate after the 12 months, whether it reaches back to the first day, and any fees.',
+  'EZ Pay: the interest rate after the 12 months, and any fees.',
   'GAF certification level and warranty options, review count and roofs completed (blank in the playbook).',
 ];

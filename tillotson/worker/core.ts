@@ -86,7 +86,7 @@ export const DEFAULTS: Settings = {
   weights: Object.fromEntries(CATEGORIES.map((c) => [c.id, c.weight])) as Settings['weights'],
   // The homeowner answers aloud, so speed counts: Sonnet replies about twice as fast as Opus and stays in character.
   models: { homeowner: 'claude-sonnet-5-6', homeownerEffort: 'low', director: 'claude-opus-5-6', directorEffort: 'low', evaluator: 'claude-opus-5-6', evaluatorEffort: 'high', ask: 'claude-opus-5-6' },
-  voice: 'deepgram', budget: { monthlyUsd: 300, simsPerDay: 20 }, assignments: { passScore: 70, dueDays: 3, maxOpen: 3 }, certification: { quizPass: 80 }, ezPay: { months: 12, aprPercent: 0, after: 'Interest starts on any balance left after the 12 months.' }, company: { workmanshipYears: 10 },
+  voice: 'deepgram', budget: { monthlyUsd: 300, simsPerDay: 20 }, assignments: { passScore: 70, dueDays: 3, maxOpen: 3 }, certification: { quizPass: 80 }, ezPay: { months: 12, aprPercent: 0, after: 'If it isn’t paid in full within the 12 months, interest is charged on the whole amount, back to the first day.' }, company: { workmanshipYears: 10 },
 };
 export async function getSettings(db: D1Database): Promise<Settings> {
   const r = await db.prepare('SELECT key, value FROM settings').all<{ key: string; value: string }>();

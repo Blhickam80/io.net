@@ -1158,6 +1158,8 @@ You can't manage what you don't measure. These numbers show you what's working b
 | AccuLynx logging | 100%, same day |
 | Thank-you cards | 1 per appointment |
 
+The weekly paces for inspections and proposals are for new reps, your first 3 months. After that, use the inspections and appointments for your stage in the career stage benchmarks.
+
 ## Key conversion numbers
 
 | KPI | How to figure it | Target |
@@ -1265,12 +1267,14 @@ What gets measured gets coached. Your Friday scoreboard and a steady coaching rh
 | Reviews requested | Every job |  |  |
 | Referrals asked | Every job |  |  |
 
+The targets for appointments, inspections, proposals and contracts are for new reps, your first 3 months. After that, use the inspections and appointments for your stage in the career stage benchmarks.
+
 > **REP STANDARD**
 > Complete this scoreboard every Friday afternoon and share it with your manager. The reps who track consistently are the reps who grow consistently.
 
 ## Warning signs you're off track
 
-- Fewer than 4 inspections this week
+- Fewer than 4 inspections this week, or under the number for your stage
 - Close rate under 20%: check your trial close and the 7 questions
 - Any open deal in AccuLynx untouched for more than 3 days
 - Pipeline under $150,000

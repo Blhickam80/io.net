@@ -39,8 +39,6 @@ A certification needs every lesson in the course and a passed quiz. Course pract
 
 ## Missing content
 
-One set of playbook numbers does not fit the owner's target of 4 inspections a week and still needs a decision: 8 or more inspections a week in the later career stages.
-
 The app says these are missing instead of guessing. They are listed under Admin, Knowledge.
 
 - The wording of the Four Commitments, the names of the 7 Doors of Follow-Up (the guide shows the Day 1, 3, 5 and 7+ cadence instead), and the SAT steps

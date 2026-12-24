@@ -1152,7 +1152,7 @@ You can't manage what you don't measure. These numbers show you what's working b
 | Doors knocked or calls made | 30–50 doors or 50+ dials |
 | Real conversations | 10–15 |
 | Inspections | On pace for 4 a week |
-| Proposals | 1–2 |
+| Proposals | On pace for 3 a week |
 | Pipeline follow-ups | 5–10 |
 | AccuLynx logging | 100%, same day |
 | Thank-you cards | 1 per appointment |
@@ -1252,10 +1252,10 @@ What gets measured gets coached. Your Friday scoreboard and a steady coaching rh
 |---|---|---|---|
 | Doors knocked / dials made | 150–250 |  |  |
 | Conversations held | 50–75 |  |  |
-| Appointments set | 8–12 |  |  |
+| Appointments set | 5 |  |  |
 | Inspections completed | 4 |  |  |
-| Proposals submitted | 6–8 |  |  |
-| Contracts signed | 2–4 |  |  |
+| Proposals submitted | 3 |  |  |
+| Contracts signed | 1 |  |  |
 | Revenue closed ($) | $15K–30K+ |  |  |
 | Claims submitted (insurance) | [___] |  |  |
 | Follow-ups made | 25+ |  |  |

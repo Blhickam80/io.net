@@ -39,7 +39,7 @@ A certification needs every lesson in the course and a passed quiz. Course pract
 
 ## Missing content
 
-Numbers in the playbook that do not fit the owner's target of 4 inspections a week and still need a decision: 8–12 appointments set, 6–8 proposals and 2–4 contracts on the weekly scoreboard, and 8 or more inspections a week in the later career stages.
+One set of playbook numbers does not fit the owner's target of 4 inspections a week and still needs a decision: 8 or more inspections a week in the later career stages.
 
 The app says these are missing instead of guessing. They are listed under Admin, Knowledge.
 

@@ -2,7 +2,7 @@
 
 ## Checked with the real AI, December 2026
 
-Eight practices were played on the live app by typing as the rep, with the homeowner's voice on.
+Ten practices were played on the live app by typing as the rep, most with the homeowner's voice on. Seven were scored.
 
 | Check | Result |
 |---|---|

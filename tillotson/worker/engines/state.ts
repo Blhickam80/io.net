@@ -92,6 +92,8 @@ export function applyRead(prev: SimState, read: DirectorRead, d: Difficulty, fac
   for (const i of read.factsRevealed) if (i >= 0 && i < facts && !s.revealed.includes(i)) s.revealed.push(i);
   for (const o of read.objectionsRaised.map((x) => x.trim().slice(0, 120)).filter(Boolean)) if (!s.raised.includes(o)) { s.raised.push(o); if (!s.openObjections.includes(o)) s.openObjections.push(o); }
   for (const o of read.objectionsResolved) { const i = s.openObjections.indexOf(o.trim()); if (i >= 0) { s.resolvedObjections.push(s.openObjections[i]); s.openObjections.splice(i, 1); } }
+  // The opening objection is only the surface. Once the real concern is out, that is what has to be settled.
+  if (s.raised.length) s.openObjections = s.openObjections.filter((o) => s.raised.includes(o));
   s.openObjections = s.openObjections.slice(-6);
   s.priceGiven ||= read.priceStated; s.discounted ||= signals.includes('discounted_same_scope'); s.packageDropped ||= signals.includes('package_drop'); s.ezPay ||= signals.includes('offered_ez_pay');
   if (signals.includes('asked_for_business')) s.asks += 1;

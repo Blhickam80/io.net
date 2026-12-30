@@ -67,7 +67,9 @@ export const scorePoints = (r: { overall: number; createdAt: number; title: stri
 
 /** Lesson text. A small, safe subset of Markdown rendered as elements, never as HTML. `block` draws the lesson lines that start with `::`, such as charts and answer boxes. */
 export function Markdown({ text, block }: { text: string; block?: (kind: string, arg: string, rows: string[][]) => ReactNode }) {
-  const inline = (s: string): ReactNode[] => s.split(/(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|_[^_\s][^_]*_(?!\w)|`[^`]+`)/g).map((p, i) => (/^\*\*.+\*\*$/.test(p) ? <strong key={i}>{p.slice(2, -2)}</strong> : /^(\*.+\*|_.+_)$/.test(p) ? <em key={i}>{p.slice(1, -1)}</em> : /^`.+`$/.test(p) ? <code key={i}>{p.slice(1, -1)}</code> : p));
+  // Word tables break lines inside a cell with <br>. It becomes a real line break, and is the only tag read.
+  const lines = (s: string): ReactNode => s.split(/<br ?\/?>/).map((x, i) => (i ? <Fragment key={i}><br />{x}</Fragment> : x));
+  const inline = (s: string): ReactNode[] => s.split(/(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|_[^_\s][^_]*_(?!\w)|`[^`]+`)/g).map((p, i) => (/^\*\*.+\*\*$/.test(p) ? <strong key={i}>{lines(p.slice(2, -2))}</strong> : /^(\*.+\*|_.+_)$/.test(p) ? <em key={i}>{lines(p.slice(1, -1))}</em> : /^`.+`$/.test(p) ? <code key={i}>{p.slice(1, -1)}</code> : <Fragment key={i}>{lines(p)}</Fragment>));
   const cells = (l: string) => l.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map((x) => x.trim()); const out: ReactNode[] = []; const L = text.replace(/\r/g, '').split('\n'); let i = 0, k = 0;
   while (i < L.length) {
     const l = L[i]; if (!l.trim()) { i++; continue; } const h = l.match(/^(#{1,4}) (.+)/);

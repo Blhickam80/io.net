@@ -7,11 +7,14 @@ import { speech } from './speech.mjs';
 import { TEST } from './harness.mjs';
 const require = createRequire(import.meta.url); const { chromium, devices } = require('playwright'); const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); const SHOTS = process.env.SHOTS; if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
+// Lesson videos live on Cloudinary. The tests stand in an image for the poster and don't play the video.
+const STILL = readFileSync(new URL('../../src/assets/logo.jpg', import.meta.url));
+
 export async function browserChecks({ s, check, PW }) {
   const problems = []; const tmp = mkdtempSync(join(tmpdir(), 'mic-')); const wav = join(tmp, 'mic.wav');
   if (s.voice) writeFileSync(wav, await speech('I hear you. What were you expecting a new roof to cost?', { before: 5, after: 40 }));
   const args = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required', ...(s.voice ? [`--use-file-for-fake-audio-capture=${wav}%noloop`] : [])]; const b = await chromium.launch({ args });
-  const open = async (o = {}) => { const c = await b.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: SHOTS ? 2 : 1, permissions: ['microphone'], bypassCSP: false, ...o }); const p = await c.newPage(); p.setDefaultTimeout(15_000); p.on('console', (m) => { if (m.type() === 'error' && !/status of (401|400|404|409|503)/.test(m.text())) problems.push(`${p.url()}: ${m.text()}`); }); p.on('pageerror', (e) => problems.push(`${p.url()}: ${e.message}`)); return p; };
+  const open = async (o = {}) => { const c = await b.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: SHOTS ? 2 : 1, permissions: ['microphone'], bypassCSP: false, ...o }); await c.route('https://res.cloudinary.com/**', (r) => (r.request().url().endsWith('.jpg') ? r.fulfill({ contentType: 'image/jpeg', body: STILL }) : r.fulfill({ status: 404 }))); const p = await c.newPage(); p.setDefaultTimeout(15_000); p.on('console', (m) => { if (m.type() === 'error' && !/status of (401|400|404|409|503)/.test(m.text())) problems.push(`${p.url()}: ${m.text()}`); }); p.on('pageerror', (e) => problems.push(`${p.url()}: ${e.message}`)); return p; };
   const login = async (p, who) => { await p.goto(s.base); await p.getByLabel('Email').fill(`${who}@example.test`); await p.getByLabel('Password').fill(PW); await p.getByRole('button', { name: 'Sign in' }).click(); await p.getByRole('heading', { level: 1 }).waitFor(); await p.waitForURL(`${s.base}/`); await p.getByText('Do this next').waitFor(); };
   const look = async (p, name) => {
     await p.waitForTimeout(250); if (SHOTS) await p.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true }); const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(wide <= 0, `${name} scrolls sideways by ${wide}px`);
@@ -53,6 +56,14 @@ export async function browserChecks({ s, check, PW }) {
     await p.getByLabel('I am, number 2').fill('I am quick to move on.'); await p.locator('.course nav button').nth(1).click(); await p.locator('.course nav button').nth(0).click(); assert.equal(await p.getByLabel('I am, number 2').inputValue(), 'I am quick to move on.'); await p.waitForTimeout(500); await p.reload(); assert.equal(await p.getByLabel('I am, number 2').inputValue(), 'I am quick to move on.');
     const q = key.find((l) => l.id === 'mindset-1').checks; const pick = (i, n) => p.locator('.finish fieldset').nth(i).locator('input').nth(n).check(); await pick(0, q[0].answer); await pick(1, (q[1].answer + 1) % 3); await p.getByRole('button', { name: 'Check and finish lesson' }).click(); await p.getByText('Not this one.').waitFor(); await look(p, 'lesson-wrong'); await p.getByRole('button', { name: 'Try again' }).click(); await pick(1, q[1].answer); await p.getByRole('button', { name: 'Check and finish lesson' }).click(); await p.getByText('Lesson finished.').waitFor(); await look(p, 'lesson-done'); await p.getByRole('button', { name: 'Next lesson' }).click(); await p.getByRole('heading', { name: '2. Law of Self-Discipline' }).waitFor();
     await p.goto(s.base); await p.getByText('1 of 4 training days this week').waitFor(); await p.getByText('Today is done').waitFor(); await look(p, 'home-week'); await p.goto(`${s.base}/academy`); await p.getByText('1 of 9 done').waitFor(); assert.equal(await p.getByRole('button', { name: /Practice/ }).count(), 0);
+  });
+  await check('browser: the company video sits above the lesson text, 16:9, with controls and a poster', async () => {
+    const phone = await open(devices['iPhone 14']); await login(phone, 'browser');
+    await Promise.all([[p, 'd'], [phone, 'm']].map(async ([q, k]) => {
+      const still = q.waitForResponse(/tillotson-who-we-are\.jpg$/); await q.goto(`${s.base}/academy/culture`); await q.locator('.course nav button').first().click(); assert.equal((await still).url(), 'https://res.cloudinary.com/jbeggzrn/video/upload/so_3/tillotson-training/tillotson-who-we-are.jpg'); const v = q.locator('article video');
+      const r = await v.evaluate((e) => { const b = e.getBoundingClientRect(), t = document.querySelector('.prose').getBoundingClientRect(); return { ratio: b.width / b.height, above: b.bottom <= t.top, controls: e.controls, autoplay: e.autoplay, paused: e.paused, src: e.src }; });
+      assert.ok(Math.abs(r.ratio - 16 / 9) < 0.02, `ratio ${r.ratio}`); assert.deepEqual({ ...r, ratio: 0 }, { ratio: 0, above: true, controls: true, autoplay: false, paused: true, src: 'https://res.cloudinary.com/jbeggzrn/video/upload/v1798606354/tillotson-training/tillotson-who-we-are.mp4' }); await look(q, `${k}-lesson-video`);
+    })); await p.locator('.course nav button').nth(1).click(); assert.equal(await p.locator('article video').count(), 0);
   });
   await check('browser: dark mode sticks and stays readable', async () => {
     await p.goto(s.base); await p.getByRole('button', { name: 'Dark mode' }).click(); await p.reload(); assert.equal(await p.evaluate(() => document.documentElement.dataset.theme), 'dark'); const report = await p.locator('.rows a').first().getAttribute('href');

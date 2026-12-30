@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { api, day, useAction, useLoad } from '../api.ts';
@@ -23,10 +24,11 @@ const posterOf = (url: string) => (/^https:\/\/res\.cloudinary\.com\/[^/]+\/vide
 function Inside({ c, reload }: { c: C; reload: () => Promise<void> }) {
   const [at, setAt] = useState<string>(() => c.lessons.find((l) => !l.completedAt)?.id ?? (c.questions.length ? 'quiz' : c.lessons[0]?.id)); const l = c.lessons.find((x) => x.id === at); const order = [...c.lessons.map((x) => x.id), ...(c.questions.length ? ['quiz'] : [])]; const next = order[order.indexOf(at) + 1];
   const [wrote, setWrote] = useState(() => Object.fromEntries(c.lessons.map((x) => [x.id, x.answers])));
-  const show = (k: string) => { setAt(k); window.scrollTo(0, 0); }; const quizOk = (c.quiz.best ?? 0) >= c.quizPass;
+  // On a phone the list of steps sits above the lesson, so picking one goes straight to it.
+  const pane = useRef<HTMLElement>(null); const show = (k: string) => { flushSync(() => setAt(k)); if (matchMedia('(max-width:900px)').matches) pane.current?.scrollIntoView(); else window.scrollTo(0, 0); pane.current?.focus({ preventScroll: true }); }; const quizOk = (c.quiz.best ?? 0) >= c.quizPass;
   const step = (k: string, t: string, ok: boolean) => <button key={k} aria-current={at === k ? 'step' : undefined} className={ok ? 'ok' : ''} onClick={() => show(k)}><span className="tick">{ok && <Icon name="check" width={14} height={14} />}</span>{t}{ok && <span className="sr">, finished</span>}</button>;
   return <><Head back={['/academy', 'Training Academy']} title={c.title} sub={c.summary}>{c.certifiedAt && <span className="cert"><Icon name="award" />Certified {day(c.certifiedAt)}</span>}</Head><div className="course"><nav aria-label="Course steps">{c.lessons.map((x) => step(x.id, x.title, !!x.completedAt))}{c.questions.length > 0 && step('quiz', 'Quiz', quizOk)}</nav>
-    <section>{l ? <article key={l.id}><h2>{l.title}</h2>{l.videoUrl && (/\.(mp4|webm)(\?|$)/i.test(l.videoUrl) ? <video className="lessonvideo" controls playsInline preload="metadata" poster={l.posterUrl || posterOf(l.videoUrl)} aria-label={`Video: ${l.title}`} src={l.videoUrl}><a href={l.videoUrl}>Watch the video</a></video> : <p><a className="btn" href={l.videoUrl} target="_blank" rel="noreferrer">Watch the video</a></p>)}<Body l={l} answers={wrote[l.id] ?? l.answers} onWrite={(a) => setWrote((w) => ({ ...w, [l.id]: a }))} /><Finish l={l} next={next ? { label: next === 'quiz' ? 'Next: the quiz' : 'Next lesson', go: () => show(next) } : null} reload={reload} /></article>
+    <section ref={pane} tabIndex={-1} aria-label={l?.title ?? 'Quiz'}>{l ? <article key={l.id}><h2>{l.title}</h2>{l.videoUrl && (/\.(mp4|webm)(\?|$)/i.test(l.videoUrl) ? <video className="lessonvideo" controls playsInline preload="metadata" poster={l.posterUrl || posterOf(l.videoUrl)} aria-label={`Video: ${l.title}`} src={l.videoUrl}><a href={l.videoUrl}>Watch the video</a></video> : <p><a className="btn" href={l.videoUrl} target="_blank" rel="noreferrer">Watch the video</a></p>)}<Body l={l} answers={wrote[l.id] ?? l.answers} onWrite={(a) => setWrote((w) => ({ ...w, [l.id]: a }))} /><Finish l={l} next={next ? { label: next === 'quiz' ? 'Next: the quiz' : 'Next lesson', go: () => show(next) } : null} reload={reload} /></article>
       : <Quiz c={c} reload={reload} />}</section></div></>;
 }
 

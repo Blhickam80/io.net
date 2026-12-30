@@ -24,7 +24,7 @@ Still to learn from people: how it holds up with real microphones, speakerphone 
 | 2. Homeowner | 10 personas, 3 levels, 3 full appointments, 12 objections, memory, voice in and out, interruptions, pause, resume later | Echo and noise on real phones and in trucks |
 | 3. Scoring | Seven weighted categories, quote checks, report, rewrites | Agreement with human coaches |
 | 4. Assignments | 22 exercises, automatic pick, tries, time, best score, manager assignments | |
-| 5. Academy | 22 courses, 61 lessons with two quick questions each, 66 quiz questions, the playbook's 10 charts, private workbook boxes, certifications, video links | Five videos so far, one in each lesson of Tillotson Culture and Your First 90 Days, hosted on Cloudinary with captions in the picture. A direct link can be added to any lesson |
+| 5. Academy | 22 courses, 61 lessons with two quick questions each, 66 quiz questions, the playbook's 10 charts, private workbook boxes, certifications, video links | Ten videos so far, in Tillotson Culture, the first two lessons of Your First 90 Days and the first five workbooks, hosted on Cloudinary with captions in the picture. A direct link can be added to any lesson |
 | 5a. Weekly goal | One lesson and one scored role-play on the same day is a training day. Goal: 4 a week, set in Admin, Settings. Reps see it on the dashboard, managers see it for each rep | No reminders when a rep falls behind |
 | 5b. Drills and guide | 12 objection drills with typed answers checked by AI, a one-page process guide with a package builder, a 5-minute timer | |
 | 6. Dashboards and admin | Rep, team, company, people, scenarios, documents, courses, settings, cost, activity | Email and reminders. No CRM link, so no real sales figures |

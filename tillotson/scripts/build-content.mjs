@@ -18,7 +18,7 @@ const refs = (s) => s.replace(/Chapter (\d+)( of the playbook)?/g, (m, n) => (CO
   // Blanks nobody has filled in yet. Reps see that plainly instead of an empty bracket.
   .replace(/\| \[(___ stars, ___ reviews|_{6,})\] \|/g, '| Not confirmed yet. Don\'t quote one. |').replace('| [___] |', '| Not set yet |')
   .replace('Use the 4-step door approach from the DOME and Neighborhood Growth course. Keep it simple', 'Keep it simple');
-const section = (from, h, where) => { const k = norm(h.includes('|') ? h.split('|')[1] : h); if (!from.has(k)) { problems.push(`${where}: no section “${k}”`); return ''; } const b = clean(from.get(k)); return b ? `## ${k.replace(/^\d+ /, '')}\n\n${b}` : ''; };
+const section = (from, h, where) => { const k = norm(h.includes('|') ? h.split('|')[1] : h); if (!from.has(k)) { problems.push(`${where}: no section “${k}”`); return ''; } const b = clean(from.get(k)); return b ? `## ${k.replace(/^\d+ (?![a-z])/, '')}\n\n${b}` : ''; };
 const piece = (x, id) => (typeof x === 'string' ? [section(playbook, x, id)] : x.from ? [...x.from.map((h) => section(workbook, h, id)), x.md] : x.h ? [section(playbook, x.h, id).replace(/\n\n(?=\|)/, `\n\n::grid ${x.grid}\n`)] : [x.md]);
 const out = paths.map((p, sort) => ({ id: p.id, title: p.title, summary: p.summary, sort,
   lessons: p.lessons.map(([title, parts, film], i) => {

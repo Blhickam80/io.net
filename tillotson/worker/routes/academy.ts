@@ -60,7 +60,7 @@ export const academy = new Hono<App>()
   .get('/:id', async (c) => {
     const db = c.env.DB, u = c.get('user'), p = await pathOr404(db, c.req.param('id')), pass = (await getSettings(db)).certification.quizPass; await certify(db, u.id, p.id, pass, now());
     const [lessons, questions, quiz, cert, wrote] = await db.batch<Record<string, unknown>>([
-      db.prepare('SELECT l.id, l.title, l.body, l.checks, l.video_url AS videoUrl, x.completed_at AS completedAt FROM lessons l LEFT JOIN lesson_progress x ON x.lesson_id = l.id AND x.user_id = ? WHERE l.path_id = ? ORDER BY l.sort').bind(u.id, p.id),
+      db.prepare('SELECT l.id, l.title, l.body, l.checks, l.video_url AS videoUrl, l.poster_url AS posterUrl, x.completed_at AS completedAt FROM lessons l LEFT JOIN lesson_progress x ON x.lesson_id = l.id AND x.user_id = ? WHERE l.path_id = ? ORDER BY l.sort').bind(u.id, p.id),
       db.prepare('SELECT id, prompt, options FROM quiz_questions WHERE path_id = ? ORDER BY sort').bind(p.id), db.prepare('SELECT MAX(score) AS best, COUNT(*) AS attempts FROM quiz_attempts WHERE user_id = ? AND path_id = ?').bind(u.id, p.id),
       db.prepare('SELECT earned_at FROM certifications WHERE user_id = ? AND path_id = ?').bind(u.id, p.id), db.prepare('SELECT w.lesson_id, w.field, w.value FROM workbook_answers w JOIN lessons l ON l.id = w.lesson_id WHERE w.user_id = ? AND l.path_id = ?').bind(u.id, p.id),
     ]);

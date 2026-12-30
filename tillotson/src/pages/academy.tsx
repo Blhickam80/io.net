@@ -15,10 +15,10 @@ export function Academy() {
 }
 
 interface Ask { prompt: string; options: string[] }
-interface Lesson { id: string; title: string; body: string; videoUrl: string; completedAt: number | null; checks: Ask[]; answers: Record<string, string> }
+interface Lesson { id: string; title: string; body: string; videoUrl: string; posterUrl: string; completedAt: number | null; checks: Ask[]; answers: Record<string, string> }
 interface C { id: string; title: string; summary: string; quizPass: number; lessons: Lesson[]; questions: (Ask & { id: string })[]; quiz: { best: number | null; attempts: number }; certifiedAt: number | null }
 export function Course({ id }: { id: string }) { const load = useLoad<C>(`/academy/${id}`); return <Page load={load}>{(c) => <Inside key={c.id} c={c} reload={load.reload} />}</Page>; }
-/** Cloudinary makes a still from any video it hosts, so those get the frame at 3 seconds as the poster. Other videos show their first frame. */
+/** For a video with no poster set. Cloudinary makes a still from any video it hosts, so those get the frame at 3 seconds. Other videos show their first frame. */
 const posterOf = (url: string) => (/^https:\/\/res\.cloudinary\.com\/[^/]+\/video\/upload\//.test(url) ? url.replace(/\/upload\/(v\d+\/)?/, '/upload/so_3/').replace(/\.(mp4|webm)(\?.*)?$/i, '.jpg') : undefined);
 function Inside({ c, reload }: { c: C; reload: () => Promise<void> }) {
   const [at, setAt] = useState<string>(() => c.lessons.find((l) => !l.completedAt)?.id ?? (c.questions.length ? 'quiz' : c.lessons[0]?.id)); const l = c.lessons.find((x) => x.id === at); const order = [...c.lessons.map((x) => x.id), ...(c.questions.length ? ['quiz'] : [])]; const next = order[order.indexOf(at) + 1];
@@ -26,7 +26,7 @@ function Inside({ c, reload }: { c: C; reload: () => Promise<void> }) {
   const show = (k: string) => { setAt(k); window.scrollTo(0, 0); }; const quizOk = (c.quiz.best ?? 0) >= c.quizPass;
   const step = (k: string, t: string, ok: boolean) => <button key={k} aria-current={at === k ? 'step' : undefined} className={ok ? 'ok' : ''} onClick={() => show(k)}><span className="tick">{ok && <Icon name="check" width={14} height={14} />}</span>{t}{ok && <span className="sr">, finished</span>}</button>;
   return <><Head back={['/academy', 'Training Academy']} title={c.title} sub={c.summary}>{c.certifiedAt && <span className="cert"><Icon name="award" />Certified {day(c.certifiedAt)}</span>}</Head><div className="course"><nav aria-label="Course steps">{c.lessons.map((x) => step(x.id, x.title, !!x.completedAt))}{c.questions.length > 0 && step('quiz', 'Quiz', quizOk)}</nav>
-    <section>{l ? <article key={l.id}><h2>{l.title}</h2>{l.videoUrl && (/\.(mp4|webm)(\?|$)/i.test(l.videoUrl) ? <video className="lessonvideo" controls playsInline preload="metadata" poster={posterOf(l.videoUrl)} aria-label={`Video: ${l.title}`} src={l.videoUrl}><a href={l.videoUrl}>Watch the video</a></video> : <p><a className="btn" href={l.videoUrl} target="_blank" rel="noreferrer">Watch the video</a></p>)}<Body l={l} answers={wrote[l.id] ?? l.answers} onWrite={(a) => setWrote((w) => ({ ...w, [l.id]: a }))} /><Finish l={l} next={next ? { label: next === 'quiz' ? 'Next: the quiz' : 'Next lesson', go: () => show(next) } : null} reload={reload} /></article>
+    <section>{l ? <article key={l.id}><h2>{l.title}</h2>{l.videoUrl && (/\.(mp4|webm)(\?|$)/i.test(l.videoUrl) ? <video className="lessonvideo" controls playsInline preload="metadata" poster={l.posterUrl || posterOf(l.videoUrl)} aria-label={`Video: ${l.title}`} src={l.videoUrl}><a href={l.videoUrl}>Watch the video</a></video> : <p><a className="btn" href={l.videoUrl} target="_blank" rel="noreferrer">Watch the video</a></p>)}<Body l={l} answers={wrote[l.id] ?? l.answers} onWrite={(a) => setWrote((w) => ({ ...w, [l.id]: a }))} /><Finish l={l} next={next ? { label: next === 'quiz' ? 'Next: the quiz' : 'Next lesson', go: () => show(next) } : null} reload={reload} /></article>
       : <Quiz c={c} reload={reload} />}</section></div></>;
 }
 

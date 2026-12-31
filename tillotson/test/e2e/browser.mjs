@@ -8,6 +8,7 @@ import { TEST } from './harness.mjs';
 const require = createRequire(import.meta.url); const { chromium, devices } = require('playwright'); const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); const SHOTS = process.env.SHOTS; if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
 // Lesson videos live on Cloudinary. The tests stand in an image for the poster and don't play the video.
+const VIDEOS = JSON.parse(readFileSync(new URL('../../content/videos.json', import.meta.url), 'utf8'));
 const STILL = readFileSync(new URL('../../src/assets/logo.jpg', import.meta.url));
 
 export async function browserChecks({ s, check, PW }) {
@@ -58,13 +59,12 @@ export async function browserChecks({ s, check, PW }) {
     await p.goto(s.base); await p.getByText('1 of 4 training days this week').waitFor(); await p.getByText('Today is done').waitFor(); await look(p, 'home-week'); await p.goto(`${s.base}/academy`); await p.getByText('1 of 9 done').waitFor(); assert.equal(await p.getByRole('button', { name: /Practice/ }).count(), 0);
   });
   await check('browser: lesson videos sit above the text, 16:9, with controls and their own poster', async () => {
-    const phone = await open(devices['iPhone 14']); await login(phone, 'browser'); const C = 'https://res.cloudinary.com/jbeggzrn/video/upload';
-    for (const [course, n, name, version, still] of [['culture', 0, 'tillotson-who-we-are', 'v1798606354', 3], ['culture', 1, 'tillotson-60-second-story', 'v1798608451', 35], ['culture', 2, 'tillotson-three-lanes', 'v1798654713', 60], ['first90', 0, 'tillotson-90-day-plan', 'v1798655671', '59.6/v1798655671'], ['first90', 1, 'tillotson-protect-your-calendar', 'v1798655333', 53],
-      ['mindset', 0, 'tillotson-wb-01-affirmations-blue-cards', 'v1798659256', '95/v1798659256'], ['mindset', 1, 'tillotson-wb-02-self-discipline', 'v1798659994', '39/v1798659994'], ['mindset', 2, 'tillotson-wb-03-responsibility', 'v1798660503', '18/v1798660503'], ['mindset', 3, 'tillotson-wb-04-expectations', 'v1798661057', '37/v1798661057'], ['mindset', 4, 'tillotson-wb-05-belief', 'v1798661618', '62.5/v1798661618']]) await Promise.all([[p, 'd'], [phone, 'm']].map(async ([q, k]) => {
-      const poster = `${C}/so_${still}/tillotson-training/${name}.jpg`, loaded = q.waitForResponse(poster); await q.goto(`${s.base}/academy/${course}`); await q.locator('.course nav button').nth(n).click(); await loaded; const v = q.locator('article video');
-      const r = await v.evaluate((e) => { const b = e.getBoundingClientRect(), t = document.querySelector('.prose').getBoundingClientRect(); return { ratio: b.width / b.height, above: b.bottom <= t.top, controls: e.controls, autoplay: e.autoplay, paused: e.paused, src: e.src, poster: e.poster }; });
-      assert.ok(Math.abs(r.ratio - 16 / 9) < 0.02, `ratio ${r.ratio}`); assert.deepEqual({ ...r, ratio: 0 }, { ratio: 0, above: true, controls: true, autoplay: false, paused: true, src: `${C}/${version}/tillotson-training/${name}.mp4`, poster }); await look(q, `${k}-lesson-video-${name}`);
-    })); await p.goto(`${s.base}/academy/tools`); await p.locator('article .prose').waitFor(); assert.equal(await p.locator('article video').count(), 0);
+    const phone = await open(devices['iPhone 14']); await login(phone, 'browser'); const at = (id) => id.split(/-(?=\d+$)/), courses = [...new Set(VIDEOS.map((v) => at(v.id)[0]))];
+    await Promise.all([[p, 'd', 1], [phone, 'm', 0]].map(async ([q, k, odd]) => { for (const course of courses) { await q.goto(`${s.base}/academy/${course}`); for (const v of VIDEOS.filter((x) => at(x.id)[0] === course)) {
+      await q.locator('.course nav button').nth(at(v.id)[1] - 1).click(); await q.waitForFunction((u) => document.querySelector('article video')?.src === u, v.video_url);
+      const r = await q.locator('article video').evaluate((e) => { const b = e.getBoundingClientRect(), t = document.querySelector('.prose').getBoundingClientRect(); return { ratio: b.width / b.height, above: b.bottom <= t.top, controls: e.controls, autoplay: e.autoplay, paused: e.paused, poster: e.poster }; });
+      assert.ok(Math.abs(r.ratio - 16 / 9) < 0.02, `${v.id} ratio ${r.ratio}`); assert.deepEqual({ ...r, ratio: 0 }, { ratio: 0, above: true, controls: true, autoplay: false, paused: true, poster: v.poster_url }, v.id); } if (courses.indexOf(course) % 6 === odd) await look(q, `${k}-lesson-video-${course}`); } }));
+    await p.locator('.course nav button').last().click(); await p.locator('.course nav button').last().and(p.locator('[aria-current]')).waitFor(); assert.equal(await p.locator('.course video').count(), 0, 'the quiz has no video');
   });
   await check('browser: on a phone, picking a lesson goes straight to it', async () => {
     const q = await open(devices['iPhone 14']); await login(q, 'browser'); const y = () => q.evaluate(() => scrollY), top = (x) => x.evaluate((e) => e.getBoundingClientRect().top); const pane = q.locator('.course>section'), step = (n) => q.locator('.course nav button').nth(n);

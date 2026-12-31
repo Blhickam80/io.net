@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import paths from '../content/academy.mjs';
 import checks from '../content/lesson-checks.mjs';
+import videos from '../content/videos.json' with { type: 'json' };
 const root = new URL('..', import.meta.url); const read = (p) => fs.readFileSync(new URL(p, root), 'utf8'); const hash = (x) => crypto.createHash('sha256').update(typeof x === 'string' ? x : JSON.stringify(x)).digest('hex').slice(0, 16);
 const book = read('content/knowledge/sales-playbook-v1.md'), work = read('content/knowledge/mindset-goals-workbook.md'); const problems = [];
 const norm = (s) => s.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").trim();
@@ -20,15 +21,16 @@ const refs = (s) => s.replace(/Chapter (\d+)( of the playbook)?/g, (m, n) => (CO
   .replace('Use the 4-step door approach from the DOME and Neighborhood Growth course. Keep it simple', 'Keep it simple');
 const section = (from, h, where) => { const k = norm(h.includes('|') ? h.split('|')[1] : h); if (!from.has(k)) { problems.push(`${where}: no section “${k}”`); return ''; } const b = clean(from.get(k)); return b ? `## ${k.replace(/^\d+ (?![a-z])/, '')}\n\n${b}` : ''; };
 const piece = (x, id) => (typeof x === 'string' ? [section(playbook, x, id)] : x.from ? [...x.from.map((h) => section(workbook, h, id)), x.md] : x.h ? [section(playbook, x.h, id).replace(/\n\n(?=\|)/, `\n\n::grid ${x.grid}\n`)] : [x.md]);
+const films = new Map(videos.map((v) => [v.id, v])); if (films.size !== videos.length) problems.push('two videos share a lesson');
 const out = paths.map((p, sort) => ({ id: p.id, title: p.title, summary: p.summary, sort,
-  lessons: p.lessons.map(([title, parts, film], i) => {
+  lessons: p.lessons.map(([title, parts], i) => {
     const id = `${p.id}-${i + 1}`; const body = refs((i === 0 && p.note ? `> **Note**\n> ${p.note}\n\n` : '') + (Array.isArray(parts) ? parts : [parts]).flatMap((x) => piece(x, id)).filter(Boolean).join('\n\n'));
     const keys = [...body.matchAll(/^::(?:line|area|grid) ([a-z0-9]+)/gm)].map((m) => m[1]); if (new Set(keys).size !== keys.length) problems.push(`${id}: an answer key is used twice`); if (/^::(line|area)(?! [a-z0-9]+ \| .)/m.test(body)) problems.push(`${id}: a box has no key or label`);
     const c = checks[id]; if (c?.length !== 2) problems.push(`${id}: needs two quick questions`);
-    return { id, title, sort: i, body, videoUrl: film?.video ?? '', posterUrl: film?.poster ?? '', checks: (c ?? []).map(([prompt, right, w1, w2, why], n) => { const options = [w1, w2], answer = parseInt(hash(`${id}${n}`).slice(0, 4), 16) % 3; options.splice(answer, 0, right); return { prompt, options, answer, why }; }) };
+    return { id, title, sort: i, body, videoUrl: films.get(id)?.video_url ?? '', posterUrl: films.get(id)?.poster_url ?? '', checks: (c ?? []).map(([prompt, right, w1, w2, why], n) => { const options = [w1, w2], answer = parseInt(hash(`${id}${n}`).slice(0, 4), 16) % 3; options.splice(answer, 0, right); return { prompt, options, answer, why }; }) };
   }),
   questions: p.q.map(([prompt, options, answer, why], i) => ({ id: `${p.id}-q${i + 1}`, sort: i, prompt, options, answer, why })) }));
-const ids = new Set(out.flatMap((p) => p.lessons.map((l) => l.id))); for (const k of Object.keys(checks)) if (!ids.has(k)) problems.push(`questions for a lesson that doesn’t exist: ${k}`);
+const ids = new Set(out.flatMap((p) => p.lessons.map((l) => l.id))); for (const k of Object.keys(checks)) if (!ids.has(k)) problems.push(`questions for a lesson that doesn’t exist: ${k}`); for (const k of films.keys()) if (!ids.has(k)) problems.push(`a video for a lesson that doesn’t exist: ${k}`);
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 const documents = [
   { id: 'playbook-v1', title: 'Tillotson Sales Playbook: The Elevated Roofing Experience', kind: 'training', status: 'approved', note: 'The current playbook. Its cover says Version 1.0.', body: book },

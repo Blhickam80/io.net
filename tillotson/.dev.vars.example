@@ -1,0 +1,6 @@
+# Copy to .dev.vars for local work. Never commit real values.
+# In production set each with: npx wrangler secret put NAME
+ANTHROPIC_API_KEY=
+DEEPGRAM_API_KEY=
+# One-time code for creating the first administrator. Make it long and random.
+SETUP_TOKEN=

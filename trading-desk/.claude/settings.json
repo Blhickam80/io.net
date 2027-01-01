@@ -1,0 +1,41 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(/.env)",
+      "Read(/secrets/**)",
+      "Edit(/.env)",
+      "Edit(/secrets/**)",
+      "Edit(/risk/**)",
+      "mcp__Co-Invest__execute_*",
+      "mcp__Co-Invest__trade_*",
+      "mcp__Co-Invest__close_*",
+      "mcp__Co-Invest__cancel_*",
+      "mcp__Co-Invest__modify_*",
+      "mcp__Co-Invest__update_*",
+      "mcp__Co-Invest__set_*",
+      "mcp__Co-Invest__remove_*",
+      "mcp__Co-Invest__enable_*",
+      "mcp__Co-Invest__disable_paper_trading",
+      "mcp__Co-Invest__reset_*",
+      "mcp__Co-Invest__deposit_*",
+      "mcp__Co-Invest__withdraw_*",
+      "mcp__Co-Invest__manage_*",
+      "mcp__Co-Invest__create_*",
+      "mcp__Co-Invest__generate_*",
+      "mcp__Co-Invest__payment_*"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.py\""
+          }
+        ]
+      }
+    ]
+  }
+}
